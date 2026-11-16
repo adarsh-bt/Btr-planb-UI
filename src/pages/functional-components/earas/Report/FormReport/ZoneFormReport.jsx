@@ -309,76 +309,111 @@ function MetricText({
   );
 }
 
-function StatCard({ label, value, color, icon, areaValue, tooltip }) {
-  const theme = useTheme();
-
+function StatCard({ label, value, color, icon, areaValue, badge, tooltip }) {
   const content = (
     <Card
       elevation={0}
       sx={{
         height: '100%',
-        borderRadius: 3,
-        border: `1px solid ${alpha(color, 0.16)}`,
-        bgcolor: alpha(color, 0.055),
-        transition: theme.transitions.create(['transform', 'box-shadow', 'border-color']),
+        borderRadius: 2,
+        border: `1px solid ${alpha(color, 0.13)}`,
+        bgcolor: alpha(color, 0.03),
+        transition: 'all 0.18s ease-in-out',
         '&:hover': {
-          transform: 'translateY(-2px)',
-          boxShadow: theme.shadows[3],
-          borderColor: alpha(color, 0.28)
+          bgcolor: alpha(color, 0.06),
+          borderColor: alpha(color, 0.3),
+          transform: 'translateY(-1px)',
+          boxShadow: `0 2px 8px ${alpha(color, 0.08)}`
         }
       }}
     >
-      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-        <Stack direction="row" justifyContent="space-between" spacing={2}>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              variant="h3"
-              sx={{
-                color,
-                fontWeight: 700,
-                lineHeight: 1.1,
-                fontVariantNumeric: 'tabular-nums'
-              }}
-            >
-              {Number(value || 0).toLocaleString()}
-            </Typography>
-
-            <Typography variant="body2" sx={{ mt: 0.7, color: 'text.primary', fontWeight: 600 }}>
-              {label}
-            </Typography>
-
-            {areaValue !== undefined && (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: 'block', mt: 0.5, fontVariantNumeric: 'tabular-nums' }}
-              >
-                {formatArea(areaValue)} cents
-              </Typography>
-            )}
-          </Box>
+      <CardContent sx={{ p: { xs: 1.1, sm: 1.25 }, '&:last-child': { pb: { xs: 1.1, sm: 1.25 } } }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.5} sx={{ mb: 0.5 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              fontWeight: 700,
+              color: 'text.secondary',
+              textTransform: 'uppercase',
+              fontSize: '0.675rem',
+              letterSpacing: '0.35px',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}
+          >
+            {label}
+          </Typography>
 
           <Box
             sx={{
-              flex: '0 0 auto',
-              width: 38,
-              height: 38,
-              borderRadius: 2,
-              display: 'grid',
-              placeItems: 'center',
-              bgcolor: alpha(color, 0.12),
-              color
+              color,
+              display: 'flex',
+              alignItems: 'center',
+              opacity: 0.85,
+              flexShrink: 0
             }}
           >
             {icon}
           </Box>
         </Stack>
+
+        <Stack direction="row" alignItems="baseline" spacing={0.75}>
+          <Typography
+            variant="h5"
+            sx={{
+              color: color || 'text.primary',
+              fontWeight: 750,
+              lineHeight: 1.15,
+              fontSize: { xs: '1.2rem', sm: '1.35rem' },
+              fontVariantNumeric: 'tabular-nums'
+            }}
+          >
+            {Number(value || 0).toLocaleString()}
+          </Typography>
+
+          {badge && (
+            <Box
+              component="span"
+              sx={{
+                fontSize: '0.7rem',
+                fontWeight: 750,
+                color: color || 'success.dark',
+                bgcolor: alpha(color || '#2e7d32', 0.12),
+                px: 0.6,
+                py: 0.1,
+                borderRadius: 1,
+                lineHeight: 1.2
+              }}
+            >
+              {badge}
+            </Box>
+          )}
+        </Stack>
+
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{
+            display: 'block',
+            mt: 0.35,
+            fontSize: '0.68rem',
+            minHeight: '1rem',
+            lineHeight: 1.2,
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          }}
+        >
+          {areaValue !== undefined ? `${formatArea(areaValue)} cents` : ' '}
+        </Typography>
       </CardContent>
     </Card>
   );
 
   return tooltip ? (
-    <Tooltip title={tooltip} arrow placement="top">
+    <Tooltip title={tooltip} arrow placement="top" enterDelay={250}>
       {content}
     </Tooltip>
   ) : (
@@ -1724,8 +1759,9 @@ function ZoneFormReport() {
                   </FormControl>
                 </Stack>
               ) : (
-                <Box sx={{ mt: { xs: 1, lg: 2.5 } }}>
-                  <FormControl size="small" sx={{ minWidth: 200 }}>
+                <Box sx={{ maxWidth: { xs: '100%', sm: 300 } }}>
+                  <FilterLabel>Month</FilterLabel>
+                  <FormControl size="small" fullWidth>
                     <InputLabel>Select Month</InputLabel>
                     <Select
                       value={singleMonth}
@@ -1744,202 +1780,392 @@ function ZoneFormReport() {
                   </FormControl>
                 </Box>
               )}
-
-              {filtersAreDirty && (
-                <Box sx={{ mt: { xs: 1, lg: 2.5 }, ml: { lg: 'auto' } }}>
-                  <Button
-                    variant="outlined"
-                    onClick={handleClearFilters}
-                    startIcon={<ClearIcon />}
-                    size="small"
-                    sx={{
-                      height: 40,
-                      borderRadius: 2,
-                      borderColor: alpha(themeColor, 0.3),
-                      color: themeColor,
-                      textTransform: 'none',
-                      fontWeight: 600,
-                      '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
-                    }}
-                  >
-                    Reset Filters
-                  </Button>
-                </Box>
-              )}
-            </Stack>
-
-            {zonesWithNoData > 0 && !loading && (
-              <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Chip
-                  icon={<VisibilityOffIcon sx={{ fontSize: 14 }} />}
-                  label={`${zonesWithNoData} zone${zonesWithNoData > 1 ? 's' : ''} with no data`}
-                  size="small"
-                  sx={{ bgcolor: alpha('#ff9800', 0.14), color: '#e65100', fontWeight: 600 }}
-                />
-              </Box>
-            )}
-          </Paper>
-
-          {/* ── Error Banner ── */}
-          {error && apiData && (
-            <Paper sx={{ p: 2, mb: 2, bgcolor: alpha('#f44336', 0.1), borderRadius: 2 }}>
-              <Typography color="error">Error: {error}</Typography>
-            </Paper>
-          )}
-
-          {/* ── Search + Export toolbar ── */}
-          <Paper
-            elevation={0}
-            sx={{
-              p: 1.5,
-              mb: 2,
-              borderRadius: 3,
-              border: `1px solid ${alpha(themeColor, 0.12)}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 2,
-              flexWrap: 'wrap'
-            }}
-          >
-            <TextField
-              placeholder="Search block or zone..."
-              size="small"
-              value={searchTerm}
-              onChange={(event) => {
-                setSearchTerm(event.target.value);
-                setPage(0);
-              }}
-              sx={{ width: { xs: '100%', sm: 280 } }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" />
-                  </InputAdornment>
-                ),
-                endAdornment: searchTerm && (
-                  <InputAdornment position="end">
-                    <IconButton
-                      size="small"
-                      onClick={() => {
-                        setSearchTerm('');
-                        setPage(0);
-                      }}
-                      edge="end"
-                    >
-                      <ClearIcon fontSize="small" />
-                    </IconButton>
-                  </InputAdornment>
-                )
-              }}
-            />
-
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Chip
-                label={`${filteredData.length} row${filteredData.length !== 1 ? 's' : ''}`}
-                size="small"
-                sx={{
-                  bgcolor: alpha(themeColor, 0.08),
-                  color: themeColor,
-                  fontWeight: 600
-                }}
-              />
-              <Tooltip
-                title={
-                  exportDisabled
-                    ? 'No data available to export'
-                    : `Export ${filteredData.length} report row${filteredData.length === 1 ? '' : 's'} to Excel`
-                }
-              >
-                <span>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    startIcon={exporting ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : <DownloadIcon />}
-                    onClick={handleExportExcel}
-                    disabled={exportDisabled}
-                    sx={{
-                      borderRadius: 2,
-                      bgcolor: themeColor,
-                      textTransform: 'none',
-                      fontWeight: 600,
-                      whiteSpace: 'nowrap',
-                      px: 2,
-                      '&:hover': { bgcolor: themeColorAlt },
-                      '&.Mui-disabled': { bgcolor: alpha(themeColor, 0.3), color: '#fff' }
-                    }}
-                  >
-                    {exporting ? 'Preparing…' : 'Download Excel'}
-                  </Button>
-                </span>
-              </Tooltip>
             </Stack>
           </Paper>
 
-          {/* ── Table Container ── */}
           <Paper
-            elevation={0}
+            variant="outlined"
             sx={{
-              borderRadius: 3,
-              overflow: 'hidden',
-              border: `1px solid ${alpha(themeColor, 0.12)}`,
-              position: 'relative',
-              boxShadow: '0 2px 12px rgba(5,48,122,0.05)'
+              p: { xs: 1.25, sm: 1.5 },
+              borderRadius: 2.5,
+              bgcolor: 'background.paper',
+              borderColor: theme.palette.divider
             }}
           >
+            {(() => {
+              const safeTotal = Math.max(Number(stats.total || 0), 0);
+              const safeCompleted = Math.max(Number(stats.completed || 0), 0);
+              const percentage = safeTotal > 0 ? Math.min((safeCompleted / safeTotal) * 100, 100) : 0;
+              const remaining = Math.max(safeTotal - safeCompleted, 0);
+
+              return (
+                <>
+                  {/* Header: Title + Season + Period & Inline Progress */}
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    justifyContent="space-between"
+                    alignItems={{ xs: 'flex-start', sm: 'center' }}
+                    spacing={1}
+                    sx={{ mb: 1.25, px: 0.5 }}
+                  >
+                    <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap">
+                      <Typography variant="subtitle2" sx={{ fontWeight: 750, color: 'text.primary', letterSpacing: '0.2px' }}>
+                        {formattedTaluk} Summary
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        • {getSeasonLabel(seasonId)} • {reportPeriodText}
+                      </Typography>
+                    </Stack>
+
+                    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: { sm: 220 } }}>
+                      <Typography variant="caption" sx={{ fontWeight: 650, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                        Completion: <strong style={{ color: theme.palette.success.dark }}>{percentage.toFixed(1)}%</strong>
+                        {filterType === 'range' && remaining > 0 ? ` (${remaining.toLocaleString()} left)` : ''}
+                      </Typography>
+                      <Box sx={{ width: { xs: 70, sm: 90 } }}>
+                        <LinearProgress
+                          variant="determinate"
+                          value={percentage}
+                          sx={{
+                            height: 5,
+                            borderRadius: 3,
+                            bgcolor: alpha(theme.palette.success.main, 0.12),
+                            '& .MuiLinearProgress-bar': {
+                              borderRadius: 3,
+                              bgcolor: 'success.main'
+                            }
+                          }}
+                        />
+                      </Box>
+                    </Stack>
+                  </Stack>
+
+                  {/* Minimalist Grid of Metric Cards */}
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: {
+                        xs: 'repeat(2, minmax(0, 1fr))',
+                        sm: 'repeat(3, minmax(0, 1fr))',
+                        lg:
+                          filterType === 'range'
+                            ? 'repeat(6, minmax(0, 1fr))'
+                            : 'repeat(5, minmax(0, 1fr))'
+                      },
+                      gap: 1,
+                      opacity: loading ? 0.7 : 1,
+                      transition: theme.transitions.create('opacity')
+                    }}
+                  >
+                    <StatCard
+                      label="Total Clusters"
+                      value={stats.total}
+                      color={theme.palette.primary.main}
+                      icon={<StoreIcon sx={{ fontSize: 17 }} />}
+                      tooltip="Total clusters allocated for survey in the selected season"
+                    />
+
+                    {filterType === 'range' && (
+                      <StatCard
+                        label="During the Month"
+                        value={stats.currentMonthCompleted}
+                        areaValue={stats.currentMonthArea}
+                        color={theme.palette.info.main}
+                        icon={<CalendarMonthIcon sx={{ fontSize: 17 }} />}
+                        tooltip="Clusters completed during the selected end month"
+                      />
+                    )}
+
+                    <StatCard
+                      label={filterType === 'range' ? 'Up to the Month' : 'During the Month'}
+                      value={stats.completed}
+                      badge={`${percentage.toFixed(1)}%`}
+                      areaValue={stats.completedArea}
+                      color={theme.palette.success.main}
+                      icon={<CheckCircleIcon sx={{ fontSize: 17 }} />}
+                      tooltip={
+                        filterType === 'range'
+                          ? 'Cumulative clusters completed up to the selected end month'
+                          : 'Clusters completed during the selected month'
+                      }
+                    />
+
+                    <StatCard
+                      label="Ongoing"
+                      value={stats.ongoing}
+                      color={theme.palette.info.dark}
+                      icon={<PendingIcon sx={{ fontSize: 17 }} />}
+                      tooltip="Clusters currently ongoing"
+                    />
+
+                    <StatCard
+                      label="Not Started"
+                      value={stats.notStarted}
+                      color={theme.palette.text.secondary}
+                      icon={<ScheduleIcon sx={{ fontSize: 17 }} />}
+                      tooltip="Clusters not yet started"
+                    />
+
+                    <StatCard
+                      label="Under Review"
+                      value={stats.underReview}
+                      color={theme.palette.warning.dark}
+                      icon={<RateReviewIcon sx={{ fontSize: 17 }} />}
+                      tooltip="Clusters currently under review"
+                    />
+                  </Box>
+                </>
+              );
+            })()}
+          </Paper>
+
+          <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
             {loading && <LinearProgress />}
 
-          <Box
-            sx={{
-              opacity: loading ? 0.62 : 1,
-              pointerEvents: loading ? 'none' : 'auto',
-              transition: theme.transitions.create('opacity')
-            }}
-          >
-            {paginatedData.length === 0 ? (
-              <Box sx={{ py: 8, px: 2, textAlign: 'center' }}>
-                <SearchIcon sx={{ fontSize: 40, color: 'text.disabled', mb: 1 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                  No matching blocks or zones
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                  Try changing the search term or report filters.
-                </Typography>
-              </Box>
-            ) : isMobile ? (
-              <Stack spacing={1.5} sx={{ p: 2 }}>
-                {paginatedData.map((row) => {
-                  const isSubtotal = row.type === 'subtotal';
-                  const noData = !row.hasData && !isSubtotal;
-                  const canOpen = ZONE_DETAILS_ENABLED && row.hasData && !isSubtotal;
+            <Box sx={{ p: { xs: 1.5, sm: 2 } }}>
+              <Stack
+                direction={{ xs: 'column', md: 'row' }}
+                justifyContent="space-between"
+                alignItems={{ xs: 'stretch', md: 'center' }}
+                spacing={1.5}
+              >
+                <Box>
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    Block and Zone Progress
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {filteredData.length} report row{filteredData.length === 1 ? '' : 's'}
+                    {searchTerm ? ` matching "${searchTerm}"` : ''}
+                  </Typography>
+                </Box>
 
-                  if (isSubtotal) {
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  spacing={1}
+                  sx={{ width: { xs: '100%', md: 'auto' } }}
+                >
+                  <TextField
+                    label="Search block or zone"
+                    placeholder="e.g. Pothencode"
+                    size="small"
+                    value={searchTerm}
+                    onChange={(event) => {
+                      setSearchTerm(event.target.value);
+                      setPage(0);
+                    }}
+                    sx={{ width: { xs: '100%', sm: 280 } }}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon fontSize="small" />
+                        </InputAdornment>
+                      ),
+                      endAdornment: searchTerm ? (
+                        <InputAdornment position="end">
+                          <IconButton
+                            size="small"
+                            edge="end"
+                            aria-label="Clear block or zone search"
+                            onClick={() => {
+                              setSearchTerm('');
+                              setPage(0);
+                            }}
+                          >
+                            <ClearIcon fontSize="small" />
+                          </IconButton>
+                        </InputAdornment>
+                      ) : null
+                    }}
+                  />
+
+                  <Tooltip
+                    title={
+                      filteredData.length === 0
+                        ? 'No rows available to export'
+                        : `Export ${filteredData.length} report row${filteredData.length === 1 ? '' : 's'}`
+                    }
+                  >
+                    <span>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={exporting ? <CircularProgress size={16} /> : <DownloadIcon />}
+                        onClick={handleExportExcel}
+                        disabled={!filteredData.length || loading || exporting}
+                        sx={{
+                          minHeight: 40,
+                          width: { xs: '100%', sm: 'auto' },
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {exporting ? 'Preparing…' : 'Export Excel'}
+                      </Button>
+                    </span>
+                  </Tooltip>
+                </Stack>
+              </Stack>
+            </Box>
+
+            <Divider />
+
+            <Box
+              sx={{
+                opacity: loading ? 0.62 : 1,
+                pointerEvents: loading ? 'none' : 'auto',
+                transition: theme.transitions.create('opacity')
+              }}
+            >
+              {paginatedData.length === 0 ? (
+                <Box sx={{ py: 8, px: 2, textAlign: 'center' }}>
+                  <SearchIcon sx={{ fontSize: 40, color: 'text.disabled', mb: 1 }} />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                    No matching blocks or zones
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    Try changing the search term or report filters.
+                  </Typography>
+                </Box>
+              ) : isMobile ? (
+                <Stack spacing={1.5} sx={{ p: 2 }}>
+                  {paginatedData.map((row) => {
+                    const isSubtotal = row.type === 'subtotal';
+                    const noData = !row.hasData && !isSubtotal;
+                    const canOpen = ZONE_DETAILS_ENABLED && row.hasData && !isSubtotal;
+
+                    if (isSubtotal) {
+                      return (
+                        <Card
+                          key={row.id}
+                          variant="outlined"
+                          sx={{
+                            borderRadius: 2.5,
+                            borderColor: alpha(theme.palette.primary.main, 0.22),
+                            bgcolor: alpha(theme.palette.primary.main, 0.045)
+                          }}
+                        >
+                          <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                            <Stack
+                              direction="row"
+                              justifyContent="space-between"
+                              alignItems="center"
+                              spacing={1}
+                            >
+                              <Box>
+                                <Typography variant="caption" color="text.secondary">
+                                  Block subtotal
+                                </Typography>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                                  {row.blockName}
+                                </Typography>
+                              </Box>
+                              <Chip label="Subtotal" size="small" color="primary" variant="outlined" />
+                            </Stack>
+
+                            <Box
+                              sx={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                                gap: 1.5,
+                                mt: 2
+                              }}
+                            >
+                              <MobileMetric label="Total">
+                                <MetricText value={row.total} strong />
+                              </MobileMetric>
+
+                              {filterType === 'range' && (
+                                <MobileMetric label="During Month">
+                                  <MetricText
+                                    value={row.currentMonthCompleted}
+                                    color={ongoingColor}
+                                    strong
+                                  />
+                                </MobileMetric>
+                              )}
+
+                              {filterType === 'range' && (
+                                <MobileMetric label="Month Area (cents)">
+                                  <MetricText value={row.currentMonthArea} area strong />
+                                </MobileMetric>
+                              )}
+
+                              <MobileMetric
+                                label={filterType === 'range' ? 'Up to Month' : 'During Month'}
+                              >
+                                <MetricText value={row.completed} color={completedColor} strong />
+                              </MobileMetric>
+
+                              <MobileMetric label="Area (cents)">
+                                <MetricText value={row.area} area strong />
+                              </MobileMetric>
+
+                              <MobileMetric label="Ongoing">
+                                <MetricText value={row.ongoing} color={ongoingColor} strong />
+                              </MobileMetric>
+
+                              <MobileMetric label="Not Started">
+                                <MetricText value={row.notStarted} color={notStartedColor} strong />
+                              </MobileMetric>
+
+                              <MobileMetric label="Under Review">
+                                <MetricText value={row.underReview} color={reviewColor} strong />
+                              </MobileMetric>
+                            </Box>
+                          </CardContent>
+                        </Card>
+                      );
+                    }
+
                     return (
                       <Card
                         key={row.id}
                         variant="outlined"
                         sx={{
                           borderRadius: 2.5,
-                          borderColor: alpha(theme.palette.primary.main, 0.22),
-                          bgcolor: alpha(theme.palette.primary.main, 0.045)
+                          bgcolor: row.hasData
+                            ? 'background.paper'
+                            : alpha(theme.palette.warning.main, 0.035)
                         }}
                       >
                         <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
                           <Stack
                             direction="row"
+                            alignItems="flex-start"
                             justifyContent="space-between"
-                            alignItems="center"
                             spacing={1}
                           >
-                            <Box>
-                              <Typography variant="caption" color="text.secondary">
-                                Block subtotal
-                              </Typography>
-                              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                                {row.blockName}
-                              </Typography>
+                            <Box sx={{ minWidth: 0 }}>
+                              <Stack direction="row" spacing={0.75} alignItems="center">
+                                <LocationOnIcon
+                                  sx={{ fontSize: 16, color: 'text.secondary' }}
+                                />
+                                <Typography variant="caption" color="text.secondary">
+                                  {row.blockName}
+                                </Typography>
+                              </Stack>
+
+                              <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
+                                <StoreIcon
+                                  fontSize="small"
+                                  sx={{ color: row.hasData ? 'primary.main' : 'warning.main' }}
+                                />
+                                <Typography
+                                  variant="subtitle1"
+                                  sx={{ fontWeight: 700, wordBreak: 'break-word' }}
+                                >
+                                  {row.zoneName}
+                                </Typography>
+                              </Stack>
                             </Box>
-                            <Chip label="Subtotal" size="small" color="primary" variant="outlined" />
+
+                            {!row.hasData && (
+                              <Chip
+                                label="No Data"
+                                size="small"
+                                color="warning"
+                                variant="outlined"
+                              />
+                            )}
                           </Stack>
 
                           <Box
@@ -1951,290 +2177,200 @@ function ZoneFormReport() {
                             }}
                           >
                             <MobileMetric label="Total">
-                              <MetricText value={row.total} strong />
+                              <MetricText value={row.total} noData={noData} />
                             </MobileMetric>
 
                             {filterType === 'range' && (
                               <MobileMetric label="During Month">
                                 <MetricText
                                   value={row.currentMonthCompleted}
+                                  noData={noData}
                                   color={ongoingColor}
-                                  strong
                                 />
                               </MobileMetric>
                             )}
 
                             {filterType === 'range' && (
                               <MobileMetric label="Month Area (cents)">
-                                <MetricText value={row.currentMonthArea} area strong />
+                                <MetricText
+                                  value={row.currentMonthArea}
+                                  noData={noData}
+                                  area
+                                />
                               </MobileMetric>
                             )}
 
                             <MobileMetric
                               label={filterType === 'range' ? 'Up to Month' : 'During Month'}
                             >
-                              <MetricText value={row.completed} color={completedColor} strong />
+                              <MetricText
+                                value={row.completed}
+                                noData={noData}
+                                color={completedColor}
+                              />
                             </MobileMetric>
 
                             <MobileMetric label="Area (cents)">
-                              <MetricText value={row.area} area strong />
+                              <MetricText value={row.area} noData={noData} area />
                             </MobileMetric>
 
                             <MobileMetric label="Ongoing">
-                              <MetricText value={row.ongoing} color={ongoingColor} strong />
-                            </MobileMetric>
-
-                            <MobileMetric label="Not Started">
-                              <MetricText value={row.notStarted} color={notStartedColor} strong />
-                            </MobileMetric>
-
-                            <MobileMetric label="Under Review">
-                              <MetricText value={row.underReview} color={reviewColor} strong />
-                            </MobileMetric>
-                          </Box>
-                        </CardContent>
-                      </Card>
-                    );
-                  }
-
-                  return (
-                    <Card
-                      key={row.id}
-                      variant="outlined"
-                      sx={{
-                        borderRadius: 2.5,
-                        bgcolor: row.hasData
-                          ? 'background.paper'
-                          : alpha(theme.palette.warning.main, 0.035)
-                      }}
-                    >
-                      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                        <Stack
-                          direction="row"
-                          alignItems="flex-start"
-                          justifyContent="space-between"
-                          spacing={1}
-                        >
-                          <Box sx={{ minWidth: 0 }}>
-                            <Stack direction="row" spacing={0.75} alignItems="center">
-                              <LocationOnIcon
-                                sx={{ fontSize: 16, color: 'text.secondary' }}
-                              />
-                              <Typography variant="caption" color="text.secondary">
-                                {row.blockName}
-                              </Typography>
-                            </Stack>
-
-                            <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
-                              <StoreIcon
-                                fontSize="small"
-                                sx={{ color: row.hasData ? 'primary.main' : 'warning.main' }}
-                              />
-                              <Typography
-                                variant="subtitle1"
-                                sx={{ fontWeight: 700, wordBreak: 'break-word' }}
-                              >
-                                {row.zoneName}
-                              </Typography>
-                            </Stack>
-                          </Box>
-
-                          {!row.hasData && (
-                            <Chip
-                              label="No Data"
-                              size="small"
-                              color="warning"
-                              variant="outlined"
-                            />
-                          )}
-                        </Stack>
-
-                        <Box
-                          sx={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                            gap: 1.5,
-                            mt: 2
-                          }}
-                        >
-                          <MobileMetric label="Total">
-                            <MetricText value={row.total} noData={noData} />
-                          </MobileMetric>
-
-                          {filterType === 'range' && (
-                            <MobileMetric label="During Month">
                               <MetricText
-                                value={row.currentMonthCompleted}
+                                value={row.ongoing}
                                 noData={noData}
                                 color={ongoingColor}
                               />
                             </MobileMetric>
-                          )}
 
-                          {filterType === 'range' && (
-                            <MobileMetric label="Month Area (cents)">
+                            <MobileMetric label="Not Started">
                               <MetricText
-                                value={row.currentMonthArea}
+                                value={row.notStarted}
                                 noData={noData}
-                                area
+                                color={notStartedColor}
                               />
                             </MobileMetric>
-                          )}
 
-                          <MobileMetric
-                            label={filterType === 'range' ? 'Up to Month' : 'During Month'}
-                          >
-                            <MetricText
-                              value={row.completed}
-                              noData={noData}
-                              color={completedColor}
-                            />
-                          </MobileMetric>
+                            <MobileMetric label="Under Review">
+                              <MetricText
+                                value={row.underReview}
+                                noData={noData}
+                                color={reviewColor}
+                              />
+                            </MobileMetric>
+                          </Box>
 
-                          <MobileMetric label="Area (cents)">
-                            <MetricText value={row.area} noData={noData} area />
-                          </MobileMetric>
-
-                          <MobileMetric label="Ongoing">
-                            <MetricText
-                              value={row.ongoing}
-                              noData={noData}
-                              color={ongoingColor}
-                            />
-                          </MobileMetric>
-
-                          <MobileMetric label="Not Started">
-                            <MetricText
-                              value={row.notStarted}
-                              noData={noData}
-                              color={notStartedColor}
-                            />
-                          </MobileMetric>
-
-                          <MobileMetric label="Under Review">
-                            <MetricText
-                              value={row.underReview}
-                              noData={noData}
-                              color={reviewColor}
-                            />
-                          </MobileMetric>
-                        </Box>
-
-                        <Tooltip
-                          title={
-                            !ZONE_DETAILS_ENABLED
-                              ? 'Zone details are not enabled yet'
-                              : row.hasData
-                                ? 'View zone details'
-                                : 'No data available'
-                          }
-                        >
-                          <span>
-                            <Button
-                              fullWidth
-                              size="small"
-                              variant="text"
-                              startIcon={
-                                canOpen ? <VisibilityIcon /> : <VisibilityOffIcon />
-                              }
-                              disabled={!canOpen}
-                              onClick={() => handleViewZoneDetails(row)}
-                              sx={{ mt: 1.5 }}
-                            >
-                              {!ZONE_DETAILS_ENABLED
-                                ? 'Zone details not enabled'
+                          <Tooltip
+                            title={
+                              !ZONE_DETAILS_ENABLED
+                                ? 'Zone details are not enabled yet'
                                 : row.hasData
                                   ? 'View zone details'
-                                  : 'Details unavailable'}
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </Stack>
-            ) : (
-              <TableContainer sx={{ maxHeight: '68vh', overflowX: 'auto' }}>
-                <Table
-                  stickyHeader
-                  size="small"
-                  aria-label={`${formattedTaluk} block and zone cluster enumeration progress`}
-                  sx={{
-                    minWidth: filterType === 'range' ? 1280 : 1080,
-                    '& .MuiTableCell-root': {
-                      borderRight: `1px solid ${theme.palette.divider}`,
-                      borderBottom: `1px solid ${theme.palette.divider}`
-                    },
-                    '& .MuiTableCell-root:last-of-type': {
-                      borderRight: 'none'
-                    }
-                  }}
-                >
-                  <TableHead>
-                    <TableRow>
-                      <TableCell
-                        rowSpan={2}
-                        align="center"
-                        sx={{
-                          position: 'sticky',
-                          left: 0,
-                          zIndex: 7,
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700,
-                          width: 56,
-                          minWidth: 56
-                        }}
-                      >
-                        #
-                      </TableCell>
+                                  : 'No data available'
+                            }
+                          >
+                            <span>
+                              <Button
+                                fullWidth
+                                size="small"
+                                variant="text"
+                                startIcon={
+                                  canOpen ? <VisibilityIcon /> : <VisibilityOffIcon />
+                                }
+                                disabled={!canOpen}
+                                onClick={() => handleViewZoneDetails(row)}
+                                sx={{ mt: 1.5 }}
+                              >
+                                {!ZONE_DETAILS_ENABLED
+                                  ? 'Zone details not enabled'
+                                  : row.hasData
+                                    ? 'View zone details'
+                                    : 'Details unavailable'}
+                              </Button>
+                            </span>
+                          </Tooltip>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </Stack>
+              ) : (
+                <TableContainer sx={{ maxHeight: '68vh', overflowX: 'auto' }}>
+                  <Table
+                    stickyHeader
+                    size="small"
+                    aria-label={`${formattedTaluk} block and zone cluster enumeration progress`}
+                    sx={{
+                      minWidth: filterType === 'range' ? 1280 : 1080,
+                      '& .MuiTableCell-root': {
+                        borderRight: `1px solid ${theme.palette.divider}`,
+                        borderBottom: `1px solid ${theme.palette.divider}`
+                      },
+                      '& .MuiTableCell-root:last-of-type': {
+                        borderRight: 'none'
+                      }
+                    }}
+                  >
+                    <TableHead>
+                      <TableRow>
+                        <TableCell
+                          rowSpan={2}
+                          align="center"
+                          sx={{
+                            position: 'sticky',
+                            left: 0,
+                            zIndex: 7,
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700,
+                            width: 56,
+                            minWidth: 56
+                          }}
+                        >
+                          #
+                        </TableCell>
 
-                      <TableCell
-                        rowSpan={2}
-                        sx={{
-                          position: 'sticky',
-                          left: 56,
-                          zIndex: 7,
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700,
-                          width: 180,
-                          minWidth: 180
-                        }}
-                      >
-                        Block
-                      </TableCell>
+                        <TableCell
+                          rowSpan={2}
+                          sx={{
+                            position: 'sticky',
+                            left: 56,
+                            zIndex: 7,
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700,
+                            width: 180,
+                            minWidth: 180
+                          }}
+                        >
+                          Block
+                        </TableCell>
 
-                      <TableCell
-                        rowSpan={2}
-                        sx={{
-                          position: 'sticky',
-                          left: 236,
-                          zIndex: 7,
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700,
-                          minWidth: 220,
-                          boxShadow: `2px 0 0 ${alpha(theme.palette.common.white, 0.18)}`
-                        }}
-                      >
-                        Zone
-                      </TableCell>
+                        <TableCell
+                          rowSpan={2}
+                          sx={{
+                            position: 'sticky',
+                            left: 236,
+                            zIndex: 7,
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700,
+                            minWidth: 220,
+                            boxShadow: `2px 0 0 ${alpha(theme.palette.common.white, 0.18)}`
+                          }}
+                        >
+                          Zone
+                        </TableCell>
 
-                      <TableCell
-                        rowSpan={2}
-                        align="center"
-                        sx={{
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700
-                        }}
-                      >
-                        Total
-                      </TableCell>
+                        <TableCell
+                          rowSpan={2}
+                          align="center"
+                          sx={{
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700
+                          }}
+                        >
+                          Total
+                        </TableCell>
 
-                      {filterType === 'range' && (
+                        {filterType === 'range' && (
+                          <TableCell
+                            colSpan={2}
+                            align="center"
+                            sx={{
+                              color: 'primary.contrastText',
+                              bgcolor: headerBackground,
+                              fontWeight: 700,
+                              borderBottom: `1px solid ${alpha(
+                                theme.palette.common.white,
+                                0.18
+                              )}`
+                            }}
+                          >
+                            During the Month
+                          </TableCell>
+                        )}
+
                         <TableCell
                           colSpan={2}
                           align="center"
@@ -2248,414 +2384,397 @@ function ZoneFormReport() {
                             )}`
                           }}
                         >
-                          During the Month
+                          {filterType === 'range' ? 'Up to the Month' : 'During the Month'}
                         </TableCell>
-                      )}
 
-                      <TableCell
-                        colSpan={2}
-                        align="center"
-                        sx={{
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700,
-                          borderBottom: `1px solid ${alpha(
-                            theme.palette.common.white,
-                            0.18
-                          )}`
-                        }}
-                      >
-                        {filterType === 'range' ? 'Up to the Month' : 'During the Month'}
-                      </TableCell>
-
-                      <TableCell
-                        rowSpan={2}
-                        align="center"
-                        sx={{
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700
-                        }}
-                      >
-                        Ongoing
-                      </TableCell>
-
-                      <TableCell
-                        rowSpan={2}
-                        align="center"
-                        sx={{
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700
-                        }}
-                      >
-                        Not Started
-                      </TableCell>
-
-                      <TableCell
-                        rowSpan={2}
-                        align="center"
-                        sx={{
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700
-                        }}
-                      >
-                        Under Review
-                      </TableCell>
-
-                      <TableCell
-                        rowSpan={2}
-                        align="center"
-                        sx={{
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700
-                        }}
-                      >
-                        Action
-                      </TableCell>
-                    </TableRow>
-
-                    <TableRow>
-                      {filterType === 'range' && (
-                        <>
-                          <TableCell
-                            align="center"
-                            sx={{
-                              top: 41,
-                              color: 'primary.contrastText',
-                              bgcolor: headerBackground,
-                              fontWeight: 600,
-                              fontSize: '0.75rem'
-                            }}
-                          >
-                            Count
-                          </TableCell>
-                          <TableCell
-                            align="center"
-                            sx={{
-                              top: 41,
-                              color: 'primary.contrastText',
-                              bgcolor: headerBackground,
-                              fontWeight: 600,
-                              fontSize: '0.75rem'
-                            }}
-                          >
-                            Area (cents)
-                          </TableCell>
-                        </>
-                      )}
-
-                      <TableCell
-                        align="center"
-                        sx={{
-                          top: 41,
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 600,
-                          fontSize: '0.75rem'
-                        }}
-                      >
-                        Count
-                      </TableCell>
-
-                      <TableCell
-                        align="center"
-                        sx={{
-                          top: 41,
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 600,
-                          fontSize: '0.75rem'
-                        }}
-                      >
-                        Area (cents)
-                      </TableCell>
-                    </TableRow>
-                  </TableHead>
-
-                  <TableBody>
-                    {paginatedData.map((row) => {
-                      const isSubtotal = row.type === 'subtotal';
-                      const noData = !row.hasData && !isSubtotal;
-                      const rowBackground = isSubtotal
-                        ? alpha(theme.palette.primary.main, 0.055)
-                        : row.hasData
-                          ? theme.palette.background.paper
-                          : alpha(theme.palette.warning.main, 0.035);
-                      const canOpen =
-                        ZONE_DETAILS_ENABLED && row.hasData && !isSubtotal;
-
-                      return (
-                        <TableRow
-                          key={row.id}
-                          hover={!isSubtotal}
+                        <TableCell
+                          rowSpan={2}
+                          align="center"
                           sx={{
-                            bgcolor: rowBackground,
-                            '&:hover': {
-                              bgcolor: isSubtotal
-                                ? rowBackground
-                                : row.hasData
-                                  ? alpha(theme.palette.primary.main, 0.035)
-                                  : alpha(theme.palette.warning.main, 0.075)
-                            }
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700
                           }}
                         >
-                          <TableCell
-                            align="center"
-                            sx={{
-                              position: 'sticky',
-                              left: 0,
-                              zIndex: 3,
-                              bgcolor: 'inherit',
-                              width: 56,
-                              minWidth: 56
-                            }}
-                          >
-                            {!isSubtotal && (
-                              <Typography
-                                variant="body2"
-                                color="text.secondary"
-                                sx={{ fontVariantNumeric: 'tabular-nums' }}
-                              >
-                                {zoneSerialById.get(row.id)}
-                              </Typography>
-                            )}
-                          </TableCell>
+                          Ongoing
+                        </TableCell>
 
-                          <TableCell
-                            sx={{
-                              position: 'sticky',
-                              left: 56,
-                              zIndex: 3,
-                              bgcolor: 'inherit',
-                              width: 180,
-                              minWidth: 180
-                            }}
-                          >
-                            <Typography
-                              variant="body2"
+                        <TableCell
+                          rowSpan={2}
+                          align="center"
+                          sx={{
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700
+                          }}
+                        >
+                          Not Started
+                        </TableCell>
+
+                        <TableCell
+                          rowSpan={2}
+                          align="center"
+                          sx={{
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700
+                          }}
+                        >
+                          Under Review
+                        </TableCell>
+
+                        <TableCell
+                          rowSpan={2}
+                          align="center"
+                          sx={{
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700
+                          }}
+                        >
+                          Action
+                        </TableCell>
+                      </TableRow>
+
+                      <TableRow>
+                        {filterType === 'range' && (
+                          <>
+                            <TableCell
+                              align="center"
                               sx={{
-                                fontWeight: isSubtotal ? 700 : 600,
-                                color: isSubtotal ? 'primary.main' : 'text.primary',
-                                whiteSpace: 'nowrap'
+                                top: 41,
+                                color: 'primary.contrastText',
+                                bgcolor: headerBackground,
+                                fontWeight: 600,
+                                fontSize: '0.75rem'
                               }}
                             >
-                              {row.blockName}
-                            </Typography>
-                          </TableCell>
+                              Count
+                            </TableCell>
+                            <TableCell
+                              align="center"
+                              sx={{
+                                top: 41,
+                                color: 'primary.contrastText',
+                                bgcolor: headerBackground,
+                                fontWeight: 600,
+                                fontSize: '0.75rem'
+                              }}
+                            >
+                              Area (cents)
+                            </TableCell>
+                          </>
+                        )}
 
-                          <TableCell
+                        <TableCell
+                          align="center"
+                          sx={{
+                            top: 41,
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 600,
+                            fontSize: '0.75rem'
+                          }}
+                        >
+                          Count
+                        </TableCell>
+
+                        <TableCell
+                          align="center"
+                          sx={{
+                            top: 41,
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 600,
+                            fontSize: '0.75rem'
+                          }}
+                        >
+                          Area (cents)
+                        </TableCell>
+                      </TableRow>
+                    </TableHead>
+
+                    <TableBody>
+                      {paginatedData.map((row) => {
+                        const isSubtotal = row.type === 'subtotal';
+                        const noData = !row.hasData && !isSubtotal;
+                        const rowBackground = isSubtotal
+                          ? alpha(theme.palette.primary.main, 0.055)
+                          : row.hasData
+                            ? theme.palette.background.paper
+                            : alpha(theme.palette.warning.main, 0.035);
+                        const canOpen =
+                          ZONE_DETAILS_ENABLED && row.hasData && !isSubtotal;
+
+                        return (
+                          <TableRow
+                            key={row.id}
+                            hover={!isSubtotal}
                             sx={{
-                              position: 'sticky',
-                              left: 236,
-                              zIndex: 3,
-                              bgcolor: 'inherit',
-                              minWidth: 220,
-                              boxShadow: `2px 0 0 ${theme.palette.divider}`
+                              bgcolor: rowBackground,
+                              '&:hover': {
+                                bgcolor: isSubtotal
+                                  ? rowBackground
+                                  : row.hasData
+                                    ? alpha(theme.palette.primary.main, 0.035)
+                                    : alpha(theme.palette.warning.main, 0.075)
+                              }
                             }}
                           >
-                            {isSubtotal ? (
-                              <Typography
-                                variant="body2"
-                                sx={{ fontWeight: 700, color: 'primary.main' }}
-                              >
-                                {row.zoneName}
-                              </Typography>
-                            ) : (
-                              <Stack direction="row" spacing={1} alignItems="center">
-                                <StoreIcon
-                                  sx={{
-                                    fontSize: 17,
-                                    color: row.hasData ? 'primary.main' : 'warning.main',
-                                    opacity: 0.8
-                                  }}
-                                />
+                            <TableCell
+                              align="center"
+                              sx={{
+                                position: 'sticky',
+                                left: 0,
+                                zIndex: 3,
+                                bgcolor: 'inherit',
+                                width: 56,
+                                minWidth: 56
+                              }}
+                            >
+                              {!isSubtotal && (
                                 <Typography
                                   variant="body2"
-                                  sx={{
-                                    fontWeight: row.hasData ? 600 : 500,
-                                    whiteSpace: 'nowrap'
-                                  }}
+                                  color="text.secondary"
+                                  sx={{ fontVariantNumeric: 'tabular-nums' }}
+                                >
+                                  {zoneSerialById.get(row.id)}
+                                </Typography>
+                              )}
+                            </TableCell>
+
+                            <TableCell
+                              sx={{
+                                position: 'sticky',
+                                left: 56,
+                                zIndex: 3,
+                                bgcolor: 'inherit',
+                                width: 180,
+                                minWidth: 180
+                              }}
+                            >
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  fontWeight: isSubtotal ? 700 : 600,
+                                  color: isSubtotal ? 'primary.main' : 'text.primary',
+                                  whiteSpace: 'nowrap'
+                                }}
+                              >
+                                {row.blockName}
+                              </Typography>
+                            </TableCell>
+
+                            <TableCell
+                              sx={{
+                                position: 'sticky',
+                                left: 236,
+                                zIndex: 3,
+                                bgcolor: 'inherit',
+                                minWidth: 220,
+                                boxShadow: `2px 0 0 ${theme.palette.divider}`
+                              }}
+                            >
+                              {isSubtotal ? (
+                                <Typography
+                                  variant="body2"
+                                  sx={{ fontWeight: 700, color: 'primary.main' }}
                                 >
                                   {row.zoneName}
                                 </Typography>
-                                {!row.hasData && (
-                                  <Chip
-                                    label="No Data"
-                                    size="small"
-                                    color="warning"
-                                    variant="outlined"
-                                    sx={{ height: 20, fontSize: '0.65rem' }}
-                                  />
-                                )}
-                              </Stack>
-                            )}
-                          </TableCell>
-
-                          <TableCell align="center">
-                            <MetricText
-                              value={row.total}
-                              noData={noData}
-                              strong={isSubtotal}
-                            />
-                          </TableCell>
-
-                          {filterType === 'range' && (
-                            <>
-                              <TableCell align="center">
-                                <MetricText
-                                  value={row.currentMonthCompleted}
-                                  noData={noData}
-                                  color={ongoingColor}
-                                  strong={isSubtotal}
-                                />
-                              </TableCell>
-                              <TableCell align="center">
-                                <MetricText
-                                  value={row.currentMonthArea}
-                                  noData={noData}
-                                  area
-                                  strong={isSubtotal}
-                                />
-                              </TableCell>
-                            </>
-                          )}
-
-                          <TableCell align="center">
-                            <MetricText
-                              value={row.completed}
-                              noData={noData}
-                              color={completedColor}
-                              strong={isSubtotal}
-                            />
-                          </TableCell>
-                          <TableCell align="center">
-                            <MetricText
-                              value={row.area}
-                              noData={noData}
-                              area
-                              strong={isSubtotal}
-                            />
-                          </TableCell>
-                          <TableCell align="center">
-                            <MetricText
-                              value={row.ongoing}
-                              noData={noData}
-                              color={ongoingColor}
-                              strong={isSubtotal}
-                            />
-                          </TableCell>
-                          <TableCell align="center">
-                            <MetricText
-                              value={row.notStarted}
-                              noData={noData}
-                              color={notStartedColor}
-                              strong={isSubtotal}
-                            />
-                          </TableCell>
-                          <TableCell align="center">
-                            <MetricText
-                              value={row.underReview}
-                              noData={noData}
-                              color={reviewColor}
-                              strong={isSubtotal}
-                            />
-                          </TableCell>
-
-                          <TableCell align="center">
-                            {!isSubtotal && (
-                              <Tooltip
-                                title={
-                                  !ZONE_DETAILS_ENABLED
-                                    ? 'Zone details are not enabled yet'
-                                    : row.hasData
-                                      ? 'View zone details'
-                                      : 'No data available'
-                                }
-                              >
-                                <span>
-                                  <IconButton
-                                    size="small"
-                                    disabled={!canOpen}
-                                    onClick={() => handleViewZoneDetails(row)}
-                                    aria-label={
-                                      canOpen
-                                        ? `View details for ${row.zoneName}`
-                                        : `Details unavailable for ${row.zoneName}`
-                                    }
+                              ) : (
+                                <Stack direction="row" spacing={1} alignItems="center">
+                                  <StoreIcon
                                     sx={{
-                                      color: 'primary.main',
-                                      '&:hover': {
-                                        bgcolor: alpha(theme.palette.primary.main, 0.08)
-                                      }
+                                      fontSize: 17,
+                                      color: row.hasData ? 'primary.main' : 'warning.main',
+                                      opacity: 0.8
+                                    }}
+                                  />
+                                  <Typography
+                                    variant="body2"
+                                    sx={{
+                                      fontWeight: row.hasData ? 600 : 500,
+                                      whiteSpace: 'nowrap'
                                     }}
                                   >
-                                    {canOpen ? (
-                                      <VisibilityIcon fontSize="small" />
-                                    ) : (
-                                      <VisibilityOffIcon fontSize="small" />
-                                    )}
-                                  </IconButton>
-                                </span>
-                              </Tooltip>
+                                    {row.zoneName}
+                                  </Typography>
+                                  {!row.hasData && (
+                                    <Chip
+                                      label="No Data"
+                                      size="small"
+                                      color="warning"
+                                      variant="outlined"
+                                      sx={{ height: 20, fontSize: '0.65rem' }}
+                                    />
+                                  )}
+                                </Stack>
+                              )}
+                            </TableCell>
+
+                            <TableCell align="center">
+                              <MetricText
+                                value={row.total}
+                                noData={noData}
+                                strong={isSubtotal}
+                              />
+                            </TableCell>
+
+                            {filterType === 'range' && (
+                              <>
+                                <TableCell align="center">
+                                  <MetricText
+                                    value={row.currentMonthCompleted}
+                                    noData={noData}
+                                    color={ongoingColor}
+                                    strong={isSubtotal}
+                                  />
+                                </TableCell>
+                                <TableCell align="center">
+                                  <MetricText
+                                    value={row.currentMonthArea}
+                                    noData={noData}
+                                    area
+                                    strong={isSubtotal}
+                                  />
+                                </TableCell>
+                              </>
                             )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
 
-            {filteredData.length > 0 && (
-              <TablePagination
-                component="div"
-                count={filteredData.length}
-                page={page}
-                onPageChange={(_, newPage) => setPage(newPage)}
-                rowsPerPage={rowsPerPage}
-                onRowsPerPageChange={(event) => {
-                  setRowsPerPage(parseInt(event.target.value, 10));
-                  setPage(0);
-                }}
-                rowsPerPageOptions={[15, 25, 50, 100]}
+                            <TableCell align="center">
+                              <MetricText
+                                value={row.completed}
+                                noData={noData}
+                                color={completedColor}
+                                strong={isSubtotal}
+                              />
+                            </TableCell>
+                            <TableCell align="center">
+                              <MetricText
+                                value={row.area}
+                                noData={noData}
+                                area
+                                strong={isSubtotal}
+                              />
+                            </TableCell>
+                            <TableCell align="center">
+                              <MetricText
+                                value={row.ongoing}
+                                noData={noData}
+                                color={ongoingColor}
+                                strong={isSubtotal}
+                              />
+                            </TableCell>
+                            <TableCell align="center">
+                              <MetricText
+                                value={row.notStarted}
+                                noData={noData}
+                                color={notStartedColor}
+                                strong={isSubtotal}
+                              />
+                            </TableCell>
+                            <TableCell align="center">
+                              <MetricText
+                                value={row.underReview}
+                                noData={noData}
+                                color={reviewColor}
+                                strong={isSubtotal}
+                              />
+                            </TableCell>
+
+                            <TableCell align="center">
+                              {!isSubtotal && (
+                                <Tooltip
+                                  title={
+                                    !ZONE_DETAILS_ENABLED
+                                      ? 'Zone details are not enabled yet'
+                                      : row.hasData
+                                        ? 'View zone details'
+                                        : 'No data available'
+                                  }
+                                >
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      disabled={!canOpen}
+                                      onClick={() => handleViewZoneDetails(row)}
+                                      aria-label={
+                                        canOpen
+                                          ? `View details for ${row.zoneName}`
+                                          : `Details unavailable for ${row.zoneName}`
+                                      }
+                                      sx={{
+                                        color: 'primary.main',
+                                        '&:hover': {
+                                          bgcolor: alpha(theme.palette.primary.main, 0.08)
+                                        }
+                                      }}
+                                    >
+                                      {canOpen ? (
+                                        <VisibilityIcon fontSize="small" />
+                                      ) : (
+                                        <VisibilityOffIcon fontSize="small" />
+                                      )}
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+
+              {filteredData.length > 0 && (
+                <TablePagination
+                  component="div"
+                  count={filteredData.length}
+                  page={page}
+                  onPageChange={(_, newPage) => setPage(newPage)}
+                  rowsPerPage={rowsPerPage}
+                  onRowsPerPageChange={(event) => {
+                    setRowsPerPage(parseInt(event.target.value, 10));
+                    setPage(0);
+                  }}
+                  rowsPerPageOptions={[15, 25, 50, 100]}
+                  sx={{
+                    borderTop: `1px solid ${theme.palette.divider}`,
+                    '.MuiTablePagination-toolbar': {
+                      flexWrap: 'wrap'
+                    }
+                  }}
+                />
+              )}
+            </Box>
+          </Paper>
+
+          {!stateData.isDirectAccess && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+              <Button
+                variant="outlined"
+                startIcon={<ArrowBackIcon />}
+                onClick={handleGoBack}
                 sx={{
-                  borderTop: `1px solid ${theme.palette.divider}`,
-                  '.MuiTablePagination-toolbar': {
-                    flexWrap: 'wrap'
-                  }
+                  px: 3,
+                  borderRadius: 2,
+                  borderColor: alpha(themeColor, 0.3),
+                  color: themeColor,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
                 }}
-              />
-            )}
-          </Box>
-        </Paper>
-
-        {!stateData.isDirectAccess && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-            <Button
-              variant="outlined"
-              startIcon={<ArrowBackIcon />}
-              onClick={handleGoBack}
-              sx={{
-                px: 3,
-                borderRadius: 2,
-                borderColor: alpha(themeColor, 0.3),
-                color: themeColor,
-                textTransform: 'none',
-                fontWeight: 600,
-                '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
-              }}
-            >
-              Back to Taluk Report
-            </Button>
-          </Box>
-        )}
-      </CardContent>
-    </Card>
-  </Box>
+              >
+                Back to Taluk Report
+              </Button>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+    </Box >
   );
 }
 

@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import PropTypes from 'prop-types';
 import {
   Grid,
   Card,
@@ -21,7 +22,6 @@ import {
 import {
   LocalFlorist,
   Refresh,
-  FilterList,
   Dashboard,
   PendingActions,
   CheckCircle,
@@ -30,21 +30,24 @@ import {
   Search,
   Grass,
   AcUnit,
-  WbSunny,
-  Clear
+  WbSunny
 } from '@mui/icons-material';
-import axios from 'axios';
-import Breadcrumb from 'routes/Breadcrumb';
-import LoadingScreen from 'utils/loadingscreen';
+import Breadcrumb from 'routes/Breadcrumb'; // Ensure this path is correct for your project
+import LoadingScreen from 'utils/loadingscreen'; // Ensure this path is correct
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import authservice from 'pages/authentication/services/authservice';
 import mainapi from 'api/mainapi';
 import api from 'api/api';
 
-function ClusterSeatForm({ zoneId }) {
+function ClusterSeatForm({ zoneId = null }) {
   const [clusters, setClusters] = useState([]);
+  const [summary, setSummary] = useState({
+    completed: 0,
+    ongoing: 0,
+    notStarted: 0,
+    underreview: 0
+  });
   const [selectedStatus, setSelectedStatus] = useState('All');
-  const [selectedSeason, setSelectedSeason] = useState('All'); // 'All', '1', '2', '3'
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -52,6 +55,7 @@ function ClusterSeatForm({ zoneId }) {
 
   const [resolvedZoneId] = useState(() => {
     const role = authservice.getrole();
+
     return role === 'Field Data Collector' ? authservice.getzone() : zoneId;
   });
 
@@ -70,10 +74,7 @@ function ClusterSeatForm({ zoneId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resolvedZoneId]);
 
-  const startYear = 2025;
-  const endYear = 2026;
   const fetchClusterData = () => {
-    const token = localStorage.getItem('token');
     setLoading(true);
     setError(null);
 
@@ -86,12 +87,31 @@ function ClusterSeatForm({ zoneId }) {
 
     api.get(`${BASE_URL}/btr-service/cluster-api/cluster-form-status/${resolvedZoneId}/${authservice.agriyear()}`)
       .then(res => {
-        setClusters(res.data.payload || []);
+        // Store the raw payload directly - One object per cluster
+        const clusterPayload = res.data.payload || [];
+        setClusters(clusterPayload);
+        try {
+          clusterPayload.forEach((c) => {
+            if (c.clusterType) {
+              if (c.keyplotId) sessionStorage.setItem(`cluster_type_${c.keyplotId}`, c.clusterType);
+              if (c.clusterNo) sessionStorage.setItem(`cluster_type_${c.clusterNo}`, c.clusterType);
+            }
+          });
+        } catch (e) {
+          console.warn('SessionStorage error:', e);
+        }
+        setSummary({
+          completed: res.data.completed || 0,
+          ongoing: res.data.ongoing || 0,
+          notStarted: res.data.notStarted || 0,
+          underreview: res.data.underreview || 0,
+        });
         setLoading(false);
       })
       .catch(err => {
         console.error('Failed to fetch data:', err);
         setClusters([]);
+        setSummary({ completed: 0, ongoing: 0, notStarted: 0, underreview: 0 });
         setError('Failed to load cluster data. Please try again later.');
         setLoading(false);
       });
@@ -121,103 +141,63 @@ function ClusterSeatForm({ zoneId }) {
     }
   };
 
-  const getStatusIcon = (status) => {
-    const norm = normalizeStatus(status);
-    switch (norm) {
-      case 'Completed': return <CheckCircle sx={{ fontSize: 16 }} />;
-      case 'On Going': return <PlayCircle sx={{ fontSize: 16 }} />;
-      case 'Under Review': return <PendingActions sx={{ fontSize: 16 }} />;
-      default: return <NewReleases sx={{ fontSize: 16 }} />;
-    }
-  };
-
   const getClusterTypeColor = (type) => {
     switch (type?.toLowerCase()) {
-      case 'wet': return { bg: '#a7d472ff', color: '#1b078dff', border: '#C5E1A5' };
-      case 'dry': return { bg: '#f5c070ff', color: '#1b078dff', border: '#FFF59D' };
+      case 'wet': return { bg: '#F1F8E9', color: '#33691E', border: '#C5E1A5' };
+      case 'dry': return { bg: '#FFFDE7', color: '#F57F17', border: '#FFF59D' };
       default: return { bg: '#FFFFFF', color: '#424242', border: '#E0E0E0' };
     }
   };
 
-  // --- Dynamic Season-Wise Summary Calculation ---
-  const seasonSummary = useMemo(() => {
-    if (!clusters || clusters.length === 0) {
-      return { total: 0, completed: 0, ongoing: 0, notStarted: 0, underreview: 0 };
-    }
-
-    let completed = 0;
-    let ongoing = 0;
-    let underreview = 0;
-    let notStarted = 0;
-
-    clusters.forEach(cluster => {
-      let statusToUse = cluster.status;
-
-      if (selectedSeason !== 'All') {
-        const seasonId = Number(selectedSeason);
-        const seasonData = cluster.seasons?.find(s => s.seasonId === seasonId);
-        statusToUse = seasonData ? seasonData.status : 'NOT STARTED';
-      }
-
-      const norm = normalizeStatus(statusToUse);
-      if (norm === 'Completed') completed++;
-      else if (norm === 'On Going') ongoing++;
-      else if (norm === 'Under Review') underreview++;
-      else notStarted++;
-    });
-
-    return { total: clusters.length, completed, ongoing, notStarted, underreview };
-  }, [clusters, selectedSeason]);
-
   // --- Navigation & Actions ---
 
   const handleSeasonClick = (e, cluster, seasonId) => {
-    e.stopPropagation();
-    const encodedSyNo = encodeURIComponent(cluster.keyplotId);
-    const encodedSlNo = encodeURIComponent(cluster.clusterNo);
+    e.stopPropagation(); // Prevent triggering parent card click if any
+    const encodedSyNo = encodeURIComponent(cluster.keyplotId); // keyplotId maps to 'No'
+    const encodedSlNo = encodeURIComponent(cluster.clusterNo); // clusterNo maps to 'slno'
+    const clusterTypeParam = encodeURIComponent(cluster.clusterType || '');
+    const seasonIdParam = encodeURIComponent(seasonId || '');
 
+    try {
+      if (cluster.clusterType) {
+        sessionStorage.setItem(`cluster_type_${cluster.keyplotId}`, cluster.clusterType);
+        sessionStorage.setItem(`cluster_type_${cluster.clusterNo}`, cluster.clusterType);
+        sessionStorage.setItem('current_cluster_type', cluster.clusterType);
+      }
+    } catch (err) {
+      console.warn('SessionStorage error:', err);
+    }
+
+    const typeQuery = cluster.clusterType
+      ? `&clusterType=${clusterTypeParam}&landType=${clusterTypeParam}`
+      : '';
+    const seasonQuery = seasonId ? `&seasonId=${seasonIdParam}` : '';
+
+    // Check if we have a resolvedZoneId (Admin context or specific zone view)
     if (resolvedZoneId) {
-      navigate(`/schemes/earas/Clusters_Form/${resolvedZoneId}/ClusterFormView?No=${encodedSyNo}&slno=${encodedSlNo}`);
+      navigate(
+        `/schemes/earas/Clusters_Form/${resolvedZoneId}/ClusterFormView?No=${encodedSyNo}&slno=${encodedSlNo}${typeQuery}${seasonQuery}`
+      );
     } else {
-      navigate(`/schemes/earas/Clusters_Form/ClusterFormView?No=${encodedSyNo}&slno=${encodedSlNo}`);
+      navigate(
+        `/schemes/earas/Clusters_Form/ClusterFormView?No=${encodedSyNo}&slno=${encodedSlNo}${typeQuery}${seasonQuery}`
+      );
     }
   };
-
   // --- Filtering ---
-  const filteredClusters = useMemo(() => {
-    return clusters.filter(cluster => {
-      // 1. Filter by Status & Season
-      let matchesStatus = true;
+  const filteredClusters = clusters.filter(cluster => {
+    // 1. Filter by Status (Check Root Status)
+    const normalizedRootStatus = normalizeStatus(cluster.status);
+    const matchesStatus = selectedStatus === 'All' || normalizedRootStatus === selectedStatus;
 
-      if (selectedStatus !== 'All') {
-        let statusToMatch = cluster.status;
+    // 2. Filter by Search
+    const matchesSearch =
+      cluster.clusterNo?.toString().includes(searchTerm) ||
+      cluster.localbody?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      cluster.village?.toLowerCase().includes(searchTerm.toLowerCase());
 
-        if (selectedSeason !== 'All') {
-          const seasonId = Number(selectedSeason);
-          const seasonData = cluster.seasons?.find(s => s.seasonId === seasonId);
-          statusToMatch = seasonData ? seasonData.status : 'NOT STARTED';
-        }
-
-        const normalizedStatus = normalizeStatus(statusToMatch);
-        matchesStatus = normalizedStatus === selectedStatus;
-      }
-
-      // 2. Filter by Search
-      const matchesSearch =
-        !searchTerm ||
-        cluster.clusterNo?.toString().includes(searchTerm) ||
-        cluster.localbody?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        cluster.village?.toLowerCase().includes(searchTerm.toLowerCase());
-
-      return matchesStatus && matchesSearch;
-    });
-  }, [clusters, selectedStatus, selectedSeason, searchTerm]);
-
-  const selectedSeasonLabel = useMemo(() => {
-    if (selectedSeason === 'All') return 'All Seasons';
-    const s = SEASONS.find(item => item.id === Number(selectedSeason));
-    return s ? `${s.name} Season` : 'Season';
-  }, [selectedSeason]);
+    return matchesStatus && matchesSearch;
+  });
 
   return (
     <Grid container spacing={3}>
@@ -255,146 +235,66 @@ function ClusterSeatForm({ zoneId }) {
             >
               Form Status of Clusters
             </Typography>
-
-            {/* --- Season Wise Filter Tabs --- */}
-            <Paper
-              elevation={0}
-              sx={{
-                p: 2,
-                mb: 3,
-                border: '1px solid #e0e0e0',
-                borderRadius: 3,
-                bgcolor: '#fafafa'
-              }}
-            >
-              <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems="center" spacing={2}>
-                <Box display="flex" alignItems="center">
-                  <FilterList sx={{ mr: 1, color: 'primary.main' }} />
-                  <Typography variant="subtitle1" fontWeight="bold" sx={{ color: '#333' }}>
-                    Select Season:
-                  </Typography>
-                </Box>
-                <Stack direction="row" spacing={1} flexWrap="wrap" gap={1}>
-                  <Chip
-                    icon={<Dashboard fontSize="small" />}
-                    label="All Seasons"
-                    clickable
-                    color={selectedSeason === 'All' ? 'primary' : 'default'}
-                    variant={selectedSeason === 'All' ? 'filled' : 'outlined'}
-                    onClick={() => setSelectedSeason('All')}
-                    sx={{ fontWeight: 'bold', px: 1, py: 2 }}
-                  />
-                  {SEASONS.map((season) => (
-                    <Chip
-                      key={season.id}
-                      icon={season.icon}
-                      label={`${season.name}`}
-                      clickable
-                      color={selectedSeason === String(season.id) ? 'primary' : 'default'}
-                      variant={selectedSeason === String(season.id) ? 'filled' : 'outlined'}
-                      onClick={() => setSelectedSeason(String(season.id))}
-                      sx={{ fontWeight: 'bold', px: 1, py: 2 }}
-                    />
-                  ))}
-                </Stack>
-              </Stack>
-            </Paper>
-
-            {/* --- Summary Cards (Season-wise Dynamic Counts) --- */}
+            {/* --- Summary Cards --- */}
             <Grid container spacing={2} sx={{ mb: 4 }}>
               {[
-                { status: 'All', count: seasonSummary.total, label: 'Total Clusters', icon: <Dashboard />, color: '#666' },
-                { status: 'Completed', count: seasonSummary.completed, label: 'Completed', icon: <CheckCircle />, color: '#4caf50' },
-                { status: 'On Going', count: seasonSummary.ongoing, label: 'In Progress', icon: <PlayCircle />, color: '#ff9800' },
-                { status: 'Under Review', count: seasonSummary.underreview, label: 'Under Review', icon: <PendingActions />, color: '#2196f3' },
-                { status: 'Not Started', count: seasonSummary.notStarted, label: 'Not Started', icon: <NewReleases />, color: '#9e9e9e' },
-              ].map((item) => {
-                const isSelected = selectedStatus === item.status;
-                return (
-                  <Grid item xs={12} sm={6} md={2.4} key={item.status}>
-                    <Paper
-                      elevation={isSelected ? 4 : 0}
-                      onClick={() => setSelectedStatus(item.status)}
-                      sx={{
-                        p: 2,
-                        border: isSelected ? `2px solid ${item.color}` : '1px solid #e0e0e0',
-                        borderRadius: 3,
-                        display: 'flex',
-                        alignItems: 'center',
-                        cursor: 'pointer',
-                        bgcolor: isSelected ? `${item.color}08` : '#ffffff',
-                        transition: 'all 0.2s',
-                        '&:hover': { transform: 'translateY(-2px)', boxShadow: 2, borderColor: item.color }
-                      }}
-                    >
-                      <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: `${item.color}15`, color: item.color, mr: 2 }}>
-                        {item.icon}
-                      </Box>
-                      <Box>
-                        <Typography variant="h5" sx={{ fontWeight: 'bold' }}>{item.count}</Typography>
-                        <Typography variant="caption" color="text.secondary" fontWeight={isSelected ? 'bold' : 'normal'}>
-                          {item.label} ({selectedSeasonLabel})
-                        </Typography>
-                      </Box>
-                    </Paper>
-                  </Grid>
-                );
-              })}
+                { status: 'All', count: clusters.length, label: 'Total Clusters', icon: <Dashboard />, color: '#666' },
+                { status: 'Completed', count: summary.completed, label: 'Completed', icon: <CheckCircle />, color: '#4caf50' },
+                { status: 'On Going', count: summary.ongoing, label: 'In Progress', icon: <PlayCircle />, color: '#ff9800' },
+                { status: 'Under Review', count: summary.underreview, label: 'Under Review', icon: <PendingActions />, color: '#2196f3' },
+                { status: 'Not Started', count: summary.notStarted, label: 'Not Started', icon: <NewReleases />, color: '#9e9e9e' },
+              ].map((item) => (
+                <Grid item xs={12} sm={6} md={2.4} key={item.status}>
+                  <Paper
+                    elevation={0}
+                    onClick={() => setSelectedStatus(item.status)}
+                    sx={{
+                      p: 2,
+                      border: `1px solid ${selectedStatus === item.status ? item.color : '#e0e0e0'}`,
+                      bgcolor: selectedStatus === item.status ? `${item.color}0c` : 'inherit',
+                      borderRadius: 3,
+                      display: 'flex',
+                      alignItems: 'center',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      '&:hover': { transform: 'translateY(-2px)', boxShadow: 2, borderColor: item.color }
+                    }}
+                  >
+                    <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: `${item.color}15`, color: item.color, mr: 2 }}>
+                      {item.icon}
+                    </Box>
+                    <Box>
+                      <Typography variant="h5" sx={{ fontWeight: 'bold' }}>{item.count}</Typography>
+                      <Typography variant="caption" color="text.secondary">{item.label}</Typography>
+                    </Box>
+                  </Paper>
+                </Grid>
+              ))}
             </Grid>
 
-            {/* --- Search and Reset Controls --- */}
-            <Paper elevation={0} sx={{ p: 2, mb: 3, border: '1px solid #e0e0e0', borderRadius: 3 }}>
-              <Grid container spacing={2} alignItems="center">
-                <Grid item xs={12} sm={6} md={6}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Search by Cluster No, Village or Localbody..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <Search color="action" fontSize="small" />
-                        </InputAdornment>
-                      ),
-                      endAdornment: searchTerm && (
-                        <InputAdornment position="end">
-                          <Button size="small" onClick={() => setSearchTerm('')} sx={{ p: 0, minWidth: 24 }}>
-                            <Clear fontSize="small" />
-                          </Button>
-                        </InputAdornment>
-                      )
-                    }}
-                  />
-                </Grid>
+            {/* --- Filters & Search --- */}
+            <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end' }}>
+              <TextField
+                size="small"
+                placeholder="Search cluster, localbody, village…"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                sx={{ width: { xs: '100%', sm: 300 } }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Search fontSize="small" />
+                    </InputAdornment>
+                  )
+                }}
+              />
+            </Box>
 
-                <Grid item xs={12} sm={6} md={6}>
-                  <Stack direction="row" spacing={1} justifyContent={{ xs: 'flex-start', sm: 'flex-end' }} alignItems="center" flexWrap="wrap" gap={1}>
-                    {(selectedStatus !== 'All' || selectedSeason !== 'All' || searchTerm) && (
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color="secondary"
-                        onClick={() => {
-                          setSelectedStatus('All');
-                          setSelectedSeason('All');
-                          setSearchTerm('');
-                        }}
-                      >
-                        Reset Filters
-                      </Button>
-                    )}
-                  </Stack>
-                </Grid>
-              </Grid>
-            </Paper>
-
-            {/* --- Cluster Grid Header --- */}
+            {/* --- Cluster Grid --- */}
             <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
               <LocalFlorist sx={{ mr: 1, color: 'primary.main' }} />
               <Typography variant="h6" fontWeight="bold">
-                {selectedSeasonLabel} - {selectedStatus === 'All' ? 'All Clusters' : `${selectedStatus} Clusters`}
+                {selectedStatus === 'All' ? 'All Clusters' : `${selectedStatus} Clusters`}
                 <Typography component="span" sx={{ ml: 1, color: 'text.secondary', fontSize: '0.9rem' }}>
                   ({filteredClusters.length} found)
                 </Typography>
@@ -402,21 +302,12 @@ function ClusterSeatForm({ zoneId }) {
             </Box>
 
             {filteredClusters.length === 0 ? (
-              <Alert severity="info">No clusters found matching your selected season and status criteria.</Alert>
+              <Alert severity="info">No clusters found matching your criteria.</Alert>
             ) : (
               <Grid container spacing={2}>
                 {filteredClusters.map((cluster) => {
                   const typeStyles = getClusterTypeColor(cluster.clusterType);
-
-                  // Determine display status based on selected season
-                  let displayStatus = cluster.status;
-                  if (selectedSeason !== 'All') {
-                    const seasonId = Number(selectedSeason);
-                    const seasonData = cluster.seasons?.find(s => s.seasonId === seasonId);
-                    displayStatus = seasonData ? seasonData.status : 'NOT STARTED';
-                  }
-
-                  const rootStatusConfig = getStatusColorConfig(displayStatus);
+                  const rootStatusConfig = getStatusColorConfig(cluster.status);
 
                   return (
                     <Grid item xs={12} sm={6} md={4} lg={3} key={cluster.keyplotId}>
@@ -424,7 +315,7 @@ function ClusterSeatForm({ zoneId }) {
                         elevation={0}
                         sx={{
                           border: `1px solid ${typeStyles.border}`,
-                          background: `linear-gradient(135deg, ${typeStyles.bg} 0%, #ffffff 60%)`,
+                          background: `linear-gradient(180deg, ${typeStyles.bg} 0%, #ffffff 60%)`,
                           borderRadius: 3,
                           height: '100%',
                           display: 'flex',
@@ -466,7 +357,7 @@ function ClusterSeatForm({ zoneId }) {
                             </Box>
                             <Chip
                               size="small"
-                              label={`${selectedSeason !== 'All' ? selectedSeasonLabel.split(' ')[0] + ': ' : ''}${normalizeStatus(displayStatus)}`}
+                              label={normalizeStatus(cluster.status)}
                               sx={{
                                 bgcolor: rootStatusConfig.main,
                                 color: '#fff',
@@ -499,6 +390,9 @@ function ClusterSeatForm({ zoneId }) {
                                   textTransform: 'uppercase'
                                 }}
                               />
+                              {/* <Typography variant="caption" sx={{ alignSelf: 'center', color: 'text.secondary' }}>
+                                        Area: {cluster.area} 
+                                    </Typography> */}
                             </Stack>
                           </Box>
 
@@ -511,10 +405,10 @@ function ClusterSeatForm({ zoneId }) {
 
                           <Grid container spacing={1}>
                             {SEASONS.map((seasonDef) => {
+                              // Find status for this season from the 'seasons' array
                               const seasonData = cluster.seasons?.find(s => s.seasonId === seasonDef.id);
                               const sStatus = seasonData ? seasonData.status : 'NOT STARTED';
                               const sConfig = getStatusColorConfig(sStatus);
-                              const isSeasonActive = selectedSeason === String(seasonDef.id);
 
                               return (
                                 <Grid item xs={4} key={seasonDef.id} sx={{ display: 'flex', justifyContent: 'center' }}>
@@ -527,9 +421,8 @@ function ClusterSeatForm({ zoneId }) {
                                       sx={{
                                         flexDirection: 'column',
                                         p: 0.5,
-                                        borderColor: isSeasonActive ? sConfig.main : sConfig.border,
-                                        bgcolor: isSeasonActive ? sConfig.border : sConfig.light,
-                                        borderWidth: isSeasonActive ? 2 : 1,
+                                        borderColor: sConfig.border,
+                                        bgcolor: sConfig.light,
                                         color: '#444',
                                         minHeight: 55,
                                         '&:hover': {
@@ -543,7 +436,7 @@ function ClusterSeatForm({ zoneId }) {
                                       </Box>
                                       <Typography variant="caption" sx={{ lineHeight: 1, fontWeight: 'bold', fontSize: '0.65rem' }}>
                                         {seasonDef.short}<br></br>
-                                        {normalizeStatus(sStatus)}
+                                        {seasonData.status}
                                       </Typography>
                                       <Box
                                         sx={{
@@ -573,5 +466,9 @@ function ClusterSeatForm({ zoneId }) {
     </Grid>
   );
 }
+
+ClusterSeatForm.propTypes = {
+  zoneId: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
+};
 
 export default ClusterSeatForm;

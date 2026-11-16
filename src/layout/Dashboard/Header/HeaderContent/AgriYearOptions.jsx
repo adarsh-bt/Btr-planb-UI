@@ -83,6 +83,7 @@ export default function AgriYearOptions() {
       'activeAgriYear',
       value
     );
+    window.dispatchEvent(new CustomEvent('agriYearChanged', { detail: value }));
 
     // optional reload/navigation
 

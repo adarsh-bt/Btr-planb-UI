@@ -35,6 +35,7 @@ import {
   Hub,
   CheckCircle,
   Pending,
+  EventBusy,
   Block,
   RateReview,
   Search as SearchIcon,
@@ -53,6 +54,47 @@ function getSavedState() {
   } catch {
     return {};
   }
+}
+
+function buildAgriMonthOptions() {
+  const agriYear =
+    (AuthService && AuthService.agriyear ? AuthService.agriyear() : null) ||
+    localStorage.getItem('activeAgriYear') ||
+    '2025-2026';
+
+  const startYear = parseInt(String(agriYear).split('-')[0], 10) || new Date().getFullYear();
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  const options = [];
+
+  for (let i = 0; i < 12; i += 1) {
+    const monthIndex = (6 + i) % 12;
+    const year = startYear + Math.floor((6 + i) / 12);
+    const mm = String(monthIndex + 1).padStart(2, '0');
+
+    options.push({
+      label: `${monthNames[monthIndex]} ${year}`,
+      value: `${mm}-${year}`
+    });
+  }
+
+  return options;
+}
+
+function monthNum(value) {
+  if (!value) return null;
+  const str = String(value).trim();
+  if (str.includes('-')) {
+    const parts = str.split('-');
+    if (parts[0].length === 4) return parseInt(parts[1], 10);
+    if (parts[1].length === 4) return parseInt(parts[0], 10);
+    return parseInt(parts[0], 10);
+  }
+  const num = parseInt(str, 10);
+  return Number.isNaN(num) ? null : num;
 }
 
 const Form5 = () => {
@@ -80,6 +122,7 @@ const Form5 = () => {
   const [stats, setStats] = useState({
     totalCCECrops: 0,
     ongoing: 0,
+    missedCce: 0,
     completed: 0,
     notStarted: 0,
     underReview: 0,
@@ -120,8 +163,8 @@ const Form5 = () => {
           districtId: stateData.districtId,
           districtName,
           agriculturalYear,
-          cropName: selectedCrop !== 'ALL' ? selectedCrop : stateData.cropName,
-          selectedStatus: selectedStatus !== 'ALL' ? selectedStatus : stateData.selectedStatus,
+          cropName: selectedCrop,
+          selectedStatus: selectedStatus,
           filterType: stateData.filterType,
           singleMonth: stateData.singleMonth,
           fromMonth: stateData.fromMonth,
@@ -213,18 +256,6 @@ const Form5 = () => {
 
         const data = await cceResponse.json();
 
-        // Update stats
-        setStats({
-          totalCCECrops: data.totalCCECrops || data.allowedCCECrops || 0,
-          ongoing: data.ongoing || 0,
-          completed: data.completed || 0,
-          notStarted: data.notStarted || 0,
-          underReview: data.underReview || 0,
-          notAvailable: data.notAvailable || 0,
-          missing: data.missing || 0,
-          selectedCce: data.selectedCce || 0
-        });
-
         // Safely extract crop details array
         const rawCropDetails = Array.isArray(data.cropSubDetails)
           ? data.cropSubDetails
@@ -242,6 +273,49 @@ const Form5 = () => {
             seenPlotIds.add(plotKey);
           }
           uniqueCropSubDetails.push(item);
+        });
+
+        // Compute actual counts from uniqueCropSubDetails
+        const actualNotStarted = uniqueCropSubDetails.filter(
+          (r) => (r.status || '').toUpperCase() === 'NOT STARTED'
+        ).length;
+        const actualSelected = uniqueCropSubDetails.filter((r) => {
+          const st = (r.status || '').toUpperCase();
+          return st !== 'NOT STARTED' && st !== 'NOT AVAILABLE' && st !== 'MISSING';
+        }).length;
+        const actualOngoing = uniqueCropSubDetails.filter(
+          (r) => (r.status || '').toUpperCase() === 'ONGOING'
+        ).length;
+        const actualCompleted = uniqueCropSubDetails.filter(
+          (r) => (r.status || '').toUpperCase() === 'COMPLETED'
+        ).length;
+        const actualUnderReview = uniqueCropSubDetails.filter(
+          (r) => (r.status || '').toUpperCase() === 'UNDER REVIEW'
+        ).length;
+        const actualNotAvailable = uniqueCropSubDetails.filter(
+          (r) => (r.status || '').toUpperCase() === 'NOT AVAILABLE'
+        ).length;
+        const actualMissing = uniqueCropSubDetails.filter(
+          (r) => (r.status || '').toUpperCase() === 'MISSING'
+        ).length;
+
+        // If backend returned inconsistent notStarted (e.g. backend counted all items as notStarted even when some are selected), reconcile it
+        const backendTotal = Number(data.totalCCECrops || data.allowedCCECrops || uniqueCropSubDetails.length || 0);
+        const resolvedNotStarted = (uniqueCropSubDetails.length > 0 && actualSelected > 0 && Number(data.notStarted) === backendTotal)
+          ? actualNotStarted
+          : (data.notStarted ?? actualNotStarted);
+
+        // Update stats
+        setStats({
+          totalCCECrops: backendTotal,
+          ongoing: data.ongoing ?? actualOngoing,
+          missedCce: data.missedCce || data.missed || data.missedCCE || 0,
+          completed: data.completed ?? actualCompleted,
+          notStarted: resolvedNotStarted,
+          underReview: data.underReview ?? actualUnderReview,
+          notAvailable: data.notAvailable ?? actualNotAvailable,
+          missing: data.missing ?? actualMissing,
+          selectedCce: data.selectedCce ?? actualSelected
         });
 
         // Map cropSubDetails to table data with guaranteed unique id and matched local body name
@@ -295,6 +369,8 @@ const Form5 = () => {
     switch (status) {
       case 'COMPLETED': return theme.palette.success.main;
       case 'ONGOING': return theme.palette.warning.main;
+      case 'MISSED CCE':
+      case 'MISSED': return '#d32f2f';
       case 'NOT STARTED': return theme.palette.grey[600];
       case 'UNDER REVIEW': return theme.palette.info.main;
       case 'NOT AVAILABLE': return theme.palette.error.main;
@@ -307,6 +383,8 @@ const Form5 = () => {
     switch (status) {
       case 'COMPLETED': return alpha(theme.palette.success.main, 0.1);
       case 'ONGOING': return alpha(theme.palette.warning.main, 0.1);
+      case 'MISSED CCE':
+      case 'MISSED': return alpha('#d32f2f', 0.1);
       case 'NOT STARTED': return alpha(theme.palette.grey[600], 0.1);
       case 'UNDER REVIEW': return alpha(theme.palette.info.main, 0.1);
       case 'NOT AVAILABLE': return alpha(theme.palette.error.main, 0.1);
@@ -414,20 +492,30 @@ const Form5 = () => {
 
   // Calculate stats based on selected crop
   const displayStats = useMemo(() => {
-    if (!selectedCrop || selectedCrop === 'ALL') {
+    const isFilteredCrop = selectedCrop && selectedCrop !== 'ALL';
+    const targetRows = isFilteredCrop
+      ? tableData.filter(
+          row => (row.crop || '').trim().toLowerCase() === selectedCrop.trim().toLowerCase()
+        )
+      : tableData;
+
+    if (tableData.length === 0) {
       return stats;
     }
-    const cropRows = tableData.filter(
-      row => row.crop.trim().toLowerCase() === selectedCrop.trim().toLowerCase()
-    );
-    const totalCCECrops = cropRows.reduce((sum, r) => sum + (Number(r.noOfCce) || 1), 0);
-    const ongoing = cropRows.filter(r => r.status.toUpperCase() === 'ONGOING').length;
-    const completed = cropRows.filter(r => r.status.toUpperCase() === 'COMPLETED').length;
-    const notStarted = cropRows.filter(r => r.status.toUpperCase() === 'NOT STARTED').length;
-    const underReview = cropRows.filter(r => r.status.toUpperCase() === 'UNDER REVIEW').length;
-    const notAvailable = cropRows.filter(r => r.status.toUpperCase() === 'NOT AVAILABLE').length;
-    const missing = cropRows.filter(r => r.status.toUpperCase() === 'MISSING').length;
-    const selectedCce = cropRows.filter(r => r.status.toUpperCase() !== 'NOT STARTED').length;
+
+    const totalCCECrops = isFilteredCrop
+      ? targetRows.reduce((sum, r) => sum + (Number(r.noOfCce) || 1), 0)
+      : (stats.totalCCECrops || targetRows.length);
+    const ongoing = targetRows.filter(r => (r.status || '').toUpperCase() === 'ONGOING').length;
+    const completed = targetRows.filter(r => (r.status || '').toUpperCase() === 'COMPLETED').length;
+    const notStarted = targetRows.filter(r => (r.status || '').toUpperCase() === 'NOT STARTED').length;
+    const underReview = targetRows.filter(r => (r.status || '').toUpperCase() === 'UNDER REVIEW').length;
+    const notAvailable = targetRows.filter(r => (r.status || '').toUpperCase() === 'NOT AVAILABLE').length;
+    const missing = targetRows.filter(r => (r.status || '').toUpperCase() === 'MISSING').length;
+    const selectedCce = targetRows.filter(r => {
+      const st = (r.status || '').toUpperCase();
+      return st !== 'NOT STARTED' && st !== 'NOT AVAILABLE' && st !== 'MISSING';
+    }).length;
 
     return {
       totalCCECrops,
@@ -437,7 +525,8 @@ const Form5 = () => {
       underReview,
       notAvailable,
       missing,
-      selectedCce
+      selectedCce,
+      missedCce: stats.missedCce || 0
     };
   }, [stats, selectedCrop, tableData]);
 
@@ -470,6 +559,13 @@ const Form5 = () => {
       count: displayStats.ongoing,
       icon: Pending,
       color: theme.palette.warning.main,
+    },
+    {
+      title: 'Missed CCE',
+      statusKey: 'MISSED CCE',
+      count: stats.missedCce || 0,
+      icon: EventBusy,
+      color: '#d32f2f',
     },
     {
       title: 'Not Available',
@@ -535,7 +631,10 @@ const Form5 = () => {
       if (!selectedStatus || selectedStatus === 'ALL') return true;
       const rowStatus = (row.status || '').toUpperCase();
       if (selectedStatus === 'SELECTED') {
-        return rowStatus !== 'NOT STARTED';
+        return rowStatus !== 'NOT STARTED' && rowStatus !== 'NOT AVAILABLE' && rowStatus !== 'MISSING';
+      }
+      if (selectedStatus === 'MISSED CCE' || selectedStatus === 'MISSED') {
+        return rowStatus === 'MISSED' || rowStatus === 'MISSED CCE';
       }
       return rowStatus === selectedStatus.toUpperCase();
     };
@@ -758,9 +857,22 @@ const Form5 = () => {
                 CCE Crops Details
                 {!isLoading && (
                   <Chip
-                    label={`${filteredData.length} ${filteredData.length === 1 ? 'record' : 'records'}${selectedCrop !== 'ALL' ? ` (${selectedCrop})` : ''}`}
+                    label={`${filteredData.length} ${filteredData.length === 1 ? 'record' : 'records'}`}
                     size="small"
                     sx={{ ml: 1 }}
+                  />
+                )}
+                {!isLoading && selectedCrop !== 'ALL' && (
+                  <Chip
+                    label={`Crop: ${selectedCrop}`}
+                    size="small"
+                    onDelete={() => {
+                      setSelectedCrop('ALL');
+                      setPage(0);
+                    }}
+                    color="primary"
+                    variant="outlined"
+                    sx={{ ml: 1, fontWeight: 700 }}
                   />
                 )}
                 {!isLoading && selectedStatus !== 'ALL' && (

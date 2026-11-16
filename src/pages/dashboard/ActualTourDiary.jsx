@@ -479,6 +479,7 @@ const UserTourDiaryDetail = () => {
       const filtered = (allClusters || []).filter(
         cluster => cluster.landType && cluster.landType.toLowerCase() === landTypeToFilter.toLowerCase()
       );
+      console.log("cluster id  ", filtered)
       setFilteredClusters(filtered);
     }
   };

@@ -97,6 +97,7 @@ export default function ZoneOptions() {
 
       localStorage.setItem('activeZone', pendingZone);
       localStorage.setItem('activeDistId', selectedZoneObj.dist_id.toString());
+      window.dispatchEvent(new CustomEvent('zoneChanged', { detail: pendingZone }));
     }
 
     setOpenDialog(false);

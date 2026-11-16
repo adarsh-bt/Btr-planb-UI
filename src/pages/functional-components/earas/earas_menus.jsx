@@ -48,6 +48,7 @@ import GroupIcon from '@mui/icons-material/Hub';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import { BarChart } from '@mui/x-charts/BarChart';
 import AssessmentIcon from '@mui/icons-material/Assessment';
+import AgricultureIcon from '@mui/icons-material/Agriculture';
 
 //for permissions line
 // import { useUserAccess, PermissionGate } from 'contexts/auth-reducer/universal/UserAccessContext';

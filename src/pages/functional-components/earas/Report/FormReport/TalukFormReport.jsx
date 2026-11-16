@@ -290,76 +290,111 @@ function MetricText({ value, noData = false, color = 'text.primary', area = fals
   );
 }
 
-function StatCard({ label, value, color, icon, areaValue, tooltip }) {
-  const theme = useTheme();
-
+function StatCard({ label, value, color, icon, areaValue, badge, tooltip }) {
   const content = (
     <Card
       elevation={0}
       sx={{
         height: '100%',
-        borderRadius: 3,
-        border: `1px solid ${alpha(color, 0.16)}`,
-        bgcolor: alpha(color, 0.055),
-        transition: theme.transitions.create(['transform', 'box-shadow', 'border-color']),
+        borderRadius: 2,
+        border: `1px solid ${alpha(color, 0.13)}`,
+        bgcolor: alpha(color, 0.03),
+        transition: 'all 0.18s ease-in-out',
         '&:hover': {
-          transform: 'translateY(-2px)',
-          boxShadow: theme.shadows[3],
-          borderColor: alpha(color, 0.28)
+          bgcolor: alpha(color, 0.06),
+          borderColor: alpha(color, 0.3),
+          transform: 'translateY(-1px)',
+          boxShadow: `0 2px 8px ${alpha(color, 0.08)}`
         }
       }}
     >
-      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-        <Stack direction="row" justifyContent="space-between" spacing={2}>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              variant="h3"
-              sx={{
-                color,
-                fontWeight: 700,
-                lineHeight: 1.1,
-                fontVariantNumeric: 'tabular-nums'
-              }}
-            >
-              {Number(value || 0).toLocaleString()}
-            </Typography>
-
-            <Typography variant="body2" sx={{ mt: 0.7, color: 'text.primary', fontWeight: 600 }}>
-              {label}
-            </Typography>
-
-            {areaValue !== undefined && (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: 'block', mt: 0.5, fontVariantNumeric: 'tabular-nums' }}
-              >
-                {formatArea(areaValue)} cents
-              </Typography>
-            )}
-          </Box>
+      <CardContent sx={{ p: { xs: 1.1, sm: 1.25 }, '&:last-child': { pb: { xs: 1.1, sm: 1.25 } } }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.5} sx={{ mb: 0.5 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              fontWeight: 700,
+              color: 'text.secondary',
+              textTransform: 'uppercase',
+              fontSize: '0.675rem',
+              letterSpacing: '0.35px',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}
+          >
+            {label}
+          </Typography>
 
           <Box
             sx={{
-              flex: '0 0 auto',
-              width: 38,
-              height: 38,
-              borderRadius: 2,
-              display: 'grid',
-              placeItems: 'center',
-              bgcolor: alpha(color, 0.12),
-              color
+              color,
+              display: 'flex',
+              alignItems: 'center',
+              opacity: 0.85,
+              flexShrink: 0
             }}
           >
             {icon}
           </Box>
         </Stack>
+
+        <Stack direction="row" alignItems="baseline" spacing={0.75}>
+          <Typography
+            variant="h5"
+            sx={{
+              color: color || 'text.primary',
+              fontWeight: 750,
+              lineHeight: 1.15,
+              fontSize: { xs: '1.2rem', sm: '1.35rem' },
+              fontVariantNumeric: 'tabular-nums'
+            }}
+          >
+            {Number(value || 0).toLocaleString()}
+          </Typography>
+
+          {badge && (
+            <Box
+              component="span"
+              sx={{
+                fontSize: '0.7rem',
+                fontWeight: 750,
+                color: color || 'success.dark',
+                bgcolor: alpha(color || '#2e7d32', 0.12),
+                px: 0.6,
+                py: 0.1,
+                borderRadius: 1,
+                lineHeight: 1.2
+              }}
+            >
+              {badge}
+            </Box>
+          )}
+        </Stack>
+
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{
+            display: 'block',
+            mt: 0.35,
+            fontSize: '0.68rem',
+            minHeight: '1rem',
+            lineHeight: 1.2,
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          }}
+        >
+          {areaValue !== undefined ? `${formatArea(areaValue)} cents` : ' '}
+        </Typography>
       </CardContent>
     </Card>
   );
 
   return tooltip ? (
-    <Tooltip title={tooltip} arrow placement="top">
+    <Tooltip title={tooltip} arrow placement="top" enterDelay={250}>
       {content}
     </Tooltip>
   ) : (
@@ -1490,8 +1525,9 @@ function TalukFormReport() {
                   </FormControl>
                 </Stack>
               ) : (
-                <Box sx={{ mt: { xs: 1, lg: 2.5 } }}>
-                  <FormControl size="small" sx={{ minWidth: 200 }}>
+                <Box sx={{ maxWidth: { xs: '100%', sm: 300 } }}>
+                  <FilterLabel>Month</FilterLabel>
+                  <FormControl size="small" fullWidth>
                     <InputLabel>Select Month</InputLabel>
                     <Select
                       value={singleMonth}
@@ -1510,148 +1546,236 @@ function TalukFormReport() {
                   </FormControl>
                 </Box>
               )}
+            </Stack>
+          </Paper>
 
-              {filtersAreDirty && (
-                <Box sx={{ mt: { xs: 1, lg: 2.5 }, ml: { lg: 'auto' } }}>
-                  <Button
-                    variant="outlined"
-                    onClick={handleClearFilters}
-                    startIcon={<ClearIcon />}
-                    size="small"
-                    sx={{
-                      height: 40,
-                      borderRadius: 2,
-                      borderColor: alpha(themeColor, 0.3),
-                      color: themeColor,
-                      textTransform: 'none',
-                      fontWeight: 600,
-                      '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
-                    }}
-                  >
-                    Reset Filters
-                  </Button>
+          <Paper
+            variant="outlined"
+          sx={{
+            p: { xs: 1.25, sm: 1.5 },
+            borderRadius: 2.5,
+            bgcolor: 'background.paper',
+            borderColor: theme.palette.divider
+          }}
+        >
+          {(() => {
+            const safeTotal = Math.max(Number(stats.total || 0), 0);
+            const safeCompleted = Math.max(Number(stats.completed || 0), 0);
+            const percentage = safeTotal > 0 ? Math.min((safeCompleted / safeTotal) * 100, 100) : 0;
+            const remaining = Math.max(safeTotal - safeCompleted, 0);
+
+            return (
+              <>
+                {/* Header: Title + Season + Period & Inline Progress */}
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  justifyContent="space-between"
+                  alignItems={{ xs: 'flex-start', sm: 'center' }}
+                  spacing={1}
+                  sx={{ mb: 1.25, px: 0.5 }}
+                >
+                  <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap">
+                    <Typography variant="subtitle2" sx={{ fontWeight: 750, color: 'text.primary', letterSpacing: '0.2px' }}>
+                      {displayDistrictName} Summary
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      • {getSeasonLabel(seasonId)} • {reportPeriodText} • {talukData.length} taluks
+                    </Typography>
+                  </Stack>
+
+                  <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: { sm: 220 } }}>
+                    <Typography variant="caption" sx={{ fontWeight: 650, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                      Completion: <strong style={{ color: theme.palette.success.dark }}>{percentage.toFixed(1)}%</strong>
+                      {filterType === 'range' && remaining > 0 ? ` (${remaining.toLocaleString()} left)` : ''}
+                    </Typography>
+                    <Box sx={{ width: { xs: 70, sm: 90 } }}>
+                      <LinearProgress
+                        variant="determinate"
+                        value={percentage}
+                        sx={{
+                          height: 5,
+                          borderRadius: 3,
+                          bgcolor: alpha(theme.palette.success.main, 0.12),
+                          '& .MuiLinearProgress-bar': {
+                            borderRadius: 3,
+                            bgcolor: 'success.main'
+                          }
+                        }}
+                      />
+                    </Box>
+                  </Stack>
+                </Stack>
+
+                {/* Minimalist Grid of Metric Cards */}
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: {
+                      xs: 'repeat(2, minmax(0, 1fr))',
+                      sm: 'repeat(3, minmax(0, 1fr))',
+                      lg:
+                        filterType === 'range'
+                          ? 'repeat(6, minmax(0, 1fr))'
+                          : 'repeat(5, minmax(0, 1fr))'
+                    },
+                    gap: 1,
+                    opacity: loading ? 0.7 : 1,
+                    transition: theme.transitions.create('opacity')
+                  }}
+                >
+                  <StatCard
+                    label="Total Clusters"
+                    value={stats.total}
+                    color={theme.palette.primary.main}
+                    icon={<AssessmentIcon sx={{ fontSize: 17 }} />}
+                    tooltip="Total clusters allocated for survey in the selected season"
+                  />
+
+                  {filterType === 'range' && (
+                    <StatCard
+                      label="During the Month"
+                      value={stats.currentMonthCompleted}
+                      areaValue={stats.currentMonthArea}
+                      color={theme.palette.info.main}
+                      icon={<CalendarMonthIcon sx={{ fontSize: 17 }} />}
+                      tooltip="Clusters completed during the selected end month"
+                    />
+                  )}
+
+                  <StatCard
+                    label={filterType === 'range' ? 'Up to the Month' : 'During the Month'}
+                    value={stats.completed}
+                    badge={`${percentage.toFixed(1)}%`}
+                    areaValue={stats.completedArea}
+                    color={theme.palette.success.main}
+                    icon={<CheckCircleIcon sx={{ fontSize: 17 }} />}
+                    tooltip={
+                      filterType === 'range'
+                        ? 'Cumulative clusters completed up to the selected end month'
+                        : 'Clusters completed during the selected month'
+                    }
+                  />
+
+                  <StatCard
+                    label="Ongoing"
+                    value={stats.ongoing}
+                    color={theme.palette.info.dark}
+                    icon={<PendingIcon sx={{ fontSize: 17 }} />}
+                    tooltip="Clusters currently ongoing"
+                  />
+
+                  <StatCard
+                    label="Not Started"
+                    value={stats.notStarted}
+                    color={theme.palette.text.secondary}
+                    icon={<ScheduleIcon sx={{ fontSize: 17 }} />}
+                    tooltip="Clusters not yet started"
+                  />
+
+                  <StatCard
+                    label="Under Review"
+                    value={stats.underReview}
+                    color={theme.palette.warning.dark}
+                    icon={<RateReviewIcon sx={{ fontSize: 17 }} />}
+                    tooltip="Clusters currently under review"
+                  />
                 </Box>
-              )}
-            </Stack>
+              </>
+            );
+          })()}
+        </Paper>
 
-            {taluksWithNoData > 0 && !loading && (
-              <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Chip
-                  icon={<VisibilityOffIcon sx={{ fontSize: 14 }} />}
-                  label={`${taluksWithNoData} taluk${taluksWithNoData > 1 ? 's' : ''} with no data`}
-                  size="small"
-                  sx={{ bgcolor: alpha('#ff9800', 0.14), color: '#e65100', fontWeight: 600 }}
-                />
+        <Paper
+          elevation={0}
+          sx={{
+            borderRadius: 3,
+            border: `1px solid ${theme.palette.divider}`,
+            overflow: 'hidden'
+          }}
+        >
+          {loading && <LinearProgress aria-label="Refreshing taluk data" />}
+
+          <Box sx={{ p: { xs: 2, md: 2.5 }, pb: 1.5 }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              spacing={2}
+            >
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  Taluk Progress
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {filteredData.length} taluk{filteredData.length === 1 ? '' : 's'} shown in {displayDistrictName}
+                </Typography>
               </Box>
-            )}
-          </Paper>
 
-          {/* ── Error Banner ── */}
-          {error && apiData && (
-            <Paper sx={{ p: 2, mb: 2, bgcolor: alpha('#f44336', 0.1), borderRadius: 2 }}>
-              <Typography color="error">Error: {error}</Typography>
-            </Paper>
-          )}
-
-          {/* ── Search + Export toolbar ── */}
-          <Paper
-            elevation={0}
-            sx={{
-              p: 1.5,
-              mb: 2,
-              borderRadius: 3,
-              border: `1px solid ${alpha(themeColor, 0.12)}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 2,
-              flexWrap: 'wrap'
-            }}
-          >
-            <TextField
-              placeholder="Search taluks..."
-              size="small"
-              value={searchTerm}
-              onChange={(event) => {
-                setSearchTerm(event.target.value);
-                setPage(0);
-              }}
-              sx={{ width: { xs: '100%', sm: 280 } }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" />
-                  </InputAdornment>
-                ),
-                endAdornment: searchTerm && (
-                  <InputAdornment position="end">
-                    <IconButton
-                      size="small"
-                      onClick={handleClearSearch}
-                      edge="end"
-                      aria-label="Clear taluk search"
-                    >
-                      <ClearIcon fontSize="small" />
-                    </IconButton>
-                  </InputAdornment>
-                )
-              }}
-            />
-
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Chip
-                label={`${filteredData.length} row${filteredData.length !== 1 ? 's' : ''}`}
-                size="small"
-                sx={{
-                  bgcolor: alpha(themeColor, 0.08),
-                  color: themeColor,
-                  fontWeight: 600
-                }}
-              />
-              <Tooltip
-                title={
-                  exportDisabled
-                    ? 'No data available to export'
-                    : `Export ${filteredData.length} taluk${filteredData.length === 1 ? '' : 's'} to Excel`
-                }
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1.25}
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
-                <span>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    startIcon={exporting ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : <DownloadIcon />}
-                    onClick={handleExportExcel}
-                    disabled={exportDisabled}
-                    sx={{
-                      borderRadius: 2,
-                      bgcolor: themeColor,
-                      textTransform: 'none',
-                      fontWeight: 600,
-                      whiteSpace: 'nowrap',
-                      px: 2,
-                      '&:hover': { bgcolor: themeColorAlt },
-                      '&.Mui-disabled': { bgcolor: alpha(themeColor, 0.3), color: '#fff' }
-                    }}
-                  >
-                    {exporting ? 'Preparing…' : 'Download Excel'}
-                  </Button>
-                </span>
-              </Tooltip>
-            </Stack>
-          </Paper>
+                <TextField
+                  label="Search taluks"
+                  placeholder="e.g. Neyyattinkara"
+                  size="small"
+                  value={searchTerm}
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value);
+                    setPage(0);
+                  }}
+                  sx={{ width: { xs: '100%', sm: 280 } }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon fontSize="small" />
+                      </InputAdornment>
+                    ),
+                    endAdornment: searchTerm ? (
+                      <InputAdornment position="end">
+                        <IconButton
+                          size="small"
+                          onClick={handleClearSearch}
+                          edge="end"
+                          aria-label="Clear taluk search"
+                        >
+                          <ClearIcon fontSize="small" />
+                        </IconButton>
+                      </InputAdornment>
+                    ) : null
+                  }}
+                />
 
-          {/* ── Table Container ── */}
-          <Paper
-            elevation={0}
-            sx={{
-              borderRadius: 3,
-              overflow: 'hidden',
-              border: `1px solid ${alpha(themeColor, 0.12)}`,
-              position: 'relative',
-              boxShadow: '0 2px 12px rgba(5,48,122,0.05)'
-            }}
-          >
-            {loading && <LinearProgress aria-label="Refreshing taluk data" />}
+                <Tooltip
+                  title={
+                    filteredData.length
+                      ? `Export ${filteredData.length} taluk${filteredData.length === 1 ? '' : 's'} to Excel`
+                      : 'No data available to export'
+                  }
+                >
+                  <span>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={exporting ? <CircularProgress size={16} /> : <DownloadIcon />}
+                      onClick={handleExportExcel}
+                      disabled={!filteredData.length || loading || exporting}
+                      sx={{
+                        minHeight: 40,
+                        width: { xs: '100%', sm: 'auto' },
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {exporting ? 'Preparing…' : 'Export Excel'}
+                    </Button>
+                  </span>
+                </Tooltip>
+              </Stack>
+            </Stack>
+          </Box>
+
+          <Divider />
 
           <Box
             sx={{

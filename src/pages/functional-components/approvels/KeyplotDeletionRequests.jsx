@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import {
   Grid,
@@ -88,10 +88,20 @@ function KeyplotDeletionRequests() {
   // Dialogs
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [viewDialog, setViewDialog] = useState(false);
-  const [actionDialog, setActionDialog] = useState(false);
-  const [actionType, setActionType] = useState('APPROVED'); // 'APPROVED' | 'REJECTED'
-  const [remarks, setRemarks] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+
+  // Single Admin Confirmation: Approve & Permanently Delete Dialog state
+  const [approveDeleteDialog, setApproveDeleteDialog] = useState(false);
+  const [targetRequest, setTargetRequest] = useState(null);
+  const [adminRemarks, setAdminRemarks] = useState('');
+  const [processing, setProcessing] = useState(false);
+  const [stepStatus, setStepStatus] = useState('');
+  const [actionError, setActionError] = useState(null);
+
+  // Rejection Dialog state
+  const [rejectDialog, setRejectDialog] = useState(false);
+  const [targetRejectRequest, setTargetRejectRequest] = useState(null);
+  const [rejectRemarks, setRejectRemarks] = useState('');
+  const [rejectSubmitting, setRejectSubmitting] = useState(false);
 
   // Live dependency & impact preview
   const [impactPreview, setImpactPreview] = useState(null);
@@ -123,72 +133,79 @@ function KeyplotDeletionRequests() {
   });
 
   // ---------------------------------------------------------------- data fetch
-  useEffect(() => {
-    const fetchDeletionRequests = async () => {
-      try {
-        if (requests.length === 0) {
-          setLoading(true);
-        }
-        setError(null);
-
-        const agriYear = authservice.agriyear() || '2026-2027';
-
-        const response = await api.get(
-          `${BASE_URL}/user-access/zones/zone_keyplot_deletion_requests`,
-          {
-            params: {
-              agriYear,
-              page,
-              size: rowsPerPage
-            }
-          }
-        );
-
-        const result = response.data || {};
-        const content = Array.isArray(result.content) ? result.content : [];
-
-        setRequests(content);
-        setTotalElements(
-          typeof result.totalElements === 'number'
-            ? result.totalElements
-            : content.length
-        );
-      } catch (err) {
-        console.error('Error fetching keyplot deletion requests:', err);
-        setError(
-          err?.response?.data?.message ||
-          err.message ||
-          'Failed to fetch keyplot deletion requests'
-        );
-        setRequests([]);
-        setTotalElements(0);
-      } finally {
-        setLoading(false);
+  const fetchDeletionRequests = useCallback(async () => {
+    try {
+      if (requests.length === 0) {
+        setLoading(true);
       }
-    };
+      setError(null);
 
+      const agriYear = authservice.agriyear() || '2026-2027';
+
+      const response = await api.get(
+        `${BASE_URL}/user-access/zones/zone_keyplot_deletion_requests`,
+        {
+          params: {
+            agriYear,
+            page,
+            size: rowsPerPage
+          }
+        }
+      );
+
+      const result = response.data || {};
+      const content = Array.isArray(result.content) ? result.content : [];
+
+      setRequests(content);
+      setTotalElements(
+        typeof result.totalElements === 'number'
+          ? result.totalElements
+          : content.length
+      );
+    } catch (err) {
+      console.error('Error fetching keyplot deletion requests:', err);
+      setError(
+        err?.response?.data?.message ||
+        err.message ||
+        'Failed to fetch keyplot deletion requests'
+      );
+      setRequests([]);
+      setTotalElements(0);
+    } finally {
+      setLoading(false);
+    }
+  }, [BASE_URL, page, rowsPerPage]);
+
+  useEffect(() => {
     fetchDeletionRequests();
-  }, [BASE_URL, page, rowsPerPage, refreshKey]);
+  }, [fetchDeletionRequests, refreshKey]);
 
   // ------------------------------------------------------------------ helpers
   const getStatusInfo = (row) => {
     const raw = (row?.status || '').toString().trim().toUpperCase();
-    if (raw === 'REJECTED' || raw === 'REJECT' || raw.includes('REJECT')) {
+
+    if (raw === 'REJECTED' || raw === 'REJECT') {
       return { key: 'rejected', label: 'Rejected', color: 'error', icon: <Cancel fontSize="small" /> };
     }
-    if (raw === 'APPROVED' || raw === 'APPROVE' || raw.includes('APPROV')) {
-      return { key: 'approved', label: 'Approved', color: 'success', icon: <CheckCircle fontSize="small" /> };
+    if (raw === 'COMPLETED') {
+      return { key: 'completed', label: 'Deletion Completed', color: 'success', icon: <CheckCircle fontSize="small" /> };
     }
-    if (raw === 'REQUESTED' || raw === 'REQUEST') {
-      return { key: 'requested', label: 'Requested', color: 'info', icon: <PendingActions fontSize="small" /> };
+    if (raw === 'IN_PROGRESS') {
+      return { key: 'in_progress', label: 'Deletion In Progress', color: 'secondary', icon: <PendingActions fontSize="small" /> };
     }
-    if (raw === 'PENDING') {
-      return { key: 'pending', label: 'Pending', color: 'warning', icon: <PendingActions fontSize="small" /> };
+    if (raw === 'FAILED') {
+      return { key: 'failed', label: 'Deletion Failed', color: 'error', icon: <Warning fontSize="small" /> };
+    }
+    if (raw === 'APPROVED' || raw === 'APPROVE') {
+      return { key: 'approved', label: 'Approved – Awaiting Execution', color: 'info', icon: <CheckCircle fontSize="small" /> };
+    }
+    if (raw === 'REQUESTED' || raw === 'REQUEST' || raw === 'PENDING') {
+      return { key: 'pending', label: 'Pending Approval', color: 'warning', icon: <PendingActions fontSize="small" /> };
     }
     if (row?.approvedAt || row?.approvedBy) {
-      return { key: 'approved', label: 'Approved', color: 'success', icon: <CheckCircle fontSize="small" /> };
+      return { key: 'approved', label: 'Approved – Awaiting Execution', color: 'info', icon: <CheckCircle fontSize="small" /> };
     }
-    return { key: 'pending', label: 'Pending', color: 'warning', icon: <PendingActions fontSize="small" /> };
+    return { key: 'pending', label: 'Pending Approval', color: 'warning', icon: <PendingActions fontSize="small" /> };
   };
 
   const displayName = (name, id) => {
@@ -239,10 +256,12 @@ function KeyplotDeletionRequests() {
 
   const getClusterId = (req, preview = null) => {
     return (
+      req?.impactSnapshot?.clusterMasterId ||
       req?.clusterId ||
       req?.cluster_id ||
       req?.impactSnapshot?.clusterId ||
       req?.impactSnapshot?.cluster_id ||
+      preview?.clusterMasterId ||
       preview?.clusterId ||
       preview?.cluster_id ||
       null
@@ -380,6 +399,9 @@ function KeyplotDeletionRequests() {
     const total = totalElements || requests.length;
     let pending = 0;
     let approved = 0;
+    let inProgress = 0;
+    let completed = 0;
+    let failed = 0;
     let rejected = 0;
     let clustersImpacted = 0;
 
@@ -387,6 +409,9 @@ function KeyplotDeletionRequests() {
       const s = getStatusInfo(r).key;
       if (s === 'pending' || s === 'requested') pending += 1;
       else if (s === 'approved') approved += 1;
+      else if (s === 'in_progress') inProgress += 1;
+      else if (s === 'completed') completed += 1;
+      else if (s === 'failed') failed += 1;
       else if (s === 'rejected') rejected += 1;
 
       if (r.impactSnapshot?.hasCluster) {
@@ -394,7 +419,7 @@ function KeyplotDeletionRequests() {
       }
     });
 
-    return { total, pending, approved, rejected, clustersImpacted };
+    return { total, pending, approved, inProgress, completed, failed, rejected, clustersImpacted };
   }, [requests, totalElements]);
 
   // ------------------------------------------------------------------ handlers
@@ -465,10 +490,6 @@ function KeyplotDeletionRequests() {
       }
     }
 
-    if (!cId && row?.impactSnapshot?.hasCluster && row?.impactSnapshot?.clusterNumber) {
-      cId = row.impactSnapshot.clusterNumber;
-    }
-
     if (cId) {
       await fetchClusterLog(cId);
     } else {
@@ -484,7 +505,6 @@ function KeyplotDeletionRequests() {
 
       const token = localStorage.getItem('token');
       const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
-      alert(requestId)
       const endpoint = `/btr-service/keyplot-deletion-requests/keyplot_deletion_impact_preview/${requestId}`;
 
       // Build candidate URLs: BTR_API, BASE_URL, and direct 8082 fallback
@@ -532,7 +552,6 @@ function KeyplotDeletionRequests() {
   };
 
   const handleViewDetails = (row) => {
-    console.log()
     setSelectedRequest(row);
     setViewDialog(true);
     setImpactPreview(null);
@@ -547,15 +566,13 @@ function KeyplotDeletionRequests() {
     }
   };
 
-  const handleOpenAction = (row) => {
-    setSelectedRequest(row);
-    setActionType('APPROVED');
-    setRemarks('');
-    setActionDialog(true);
-    setImpactPreview(null);
-    setImpactError(null);
-    setClusterLog(null);
-    setClusterLogError(null);
+  // ------------------------------------------------------------- single confirmation workflow (approve & execute)
+  const handleOpenApproveDeleteDialog = (row) => {
+    setTargetRequest(row);
+    setAdminRemarks('');
+    setActionError(null);
+    setStepStatus('');
+    setApproveDeleteDialog(true);
     if (row?.requestId) {
       fetchImpactPreview(row.requestId, row);
     } else {
@@ -563,26 +580,154 @@ function KeyplotDeletionRequests() {
     }
   };
 
-  const handleDecisionChange = (event) => {
-    setActionType(event.target.value);
-    setRemarks('');
+  const handleCloseApproveDeleteDialog = () => {
+    if (processing) return; // Prevent closing while API sequence is in flight
+    setApproveDeleteDialog(false);
+    setTargetRequest(null);
+    setAdminRemarks('');
+    setActionError(null);
+    setStepStatus('');
   };
 
-  const closeActionDialog = () => {
-    setActionDialog(false);
-    setSelectedRequest(null);
-    setActionType('APPROVED');
-    setRemarks('');
-    setClusterLog(null);
-    setClusterLogError(null);
+  const handleConfirmApproveAndDelete = async () => {
+    if (!targetRequest?.requestId) return;
+
+    try {
+      setProcessing(true);
+      setStepStatus('Step 1/2: Approving deletion request…');
+      setActionError(null);
+
+      const approverId = authservice.userid();
+      const token = localStorage.getItem('token');
+      const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
+
+      // ==========================================
+      // STEP 1: APPROVE DELETION REQUEST
+      // Endpoint: POST /btr-service/admin-manage/{requestId}/approve
+      // Payload: { adminId: string, adminRemark: string | null }
+      // ==========================================
+      const approveBody = {
+        adminId: approverId,
+        adminRemark: adminRemarks.trim() || null
+      };
+
+      try {
+        await api.post(
+          `/btr-service/admin-manage/${targetRequest.requestId}/approve`,
+          approveBody,
+          {
+            headers: {
+              ...authHeader,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+      } catch (approveErr) {
+        console.error('Step 1 Approval failed:', approveErr);
+        const errMsg =
+          approveErr?.response?.data?.message ||
+          approveErr?.message ||
+          'Failed to approve deletion request';
+
+        setActionError(`Approval Failed: ${errMsg}`);
+        setSnackbar({
+          open: true,
+          message: `Approval failed: ${errMsg}`,
+          severity: 'error'
+        });
+
+        // Refresh list from backend - never proceed to execution if approval failed
+        await fetchDeletionRequests();
+        return;
+      }
+
+      // ==========================================
+      // STEP 2: EXECUTE PERMANENT DELETION
+      // Endpoint: POST /btr-service/admin-manage/{requestId}/execute
+      // Only called after Step 1 succeeds
+      // ==========================================
+      setStepStatus('Step 2/2: Executing permanent deletion…');
+      try {
+        const executeRes = await api.post(
+          `/btr-service/admin-manage/${targetRequest.requestId}/execute`,
+          {},
+          {
+            headers: {
+              ...authHeader
+            }
+          }
+        );
+
+        const successMsg =
+          executeRes?.data?.message ||
+          'KeyPlot approved and permanently deleted successfully.';
+
+        // Complete workflow succeeded
+        setApproveDeleteDialog(false);
+        setTargetRequest(null);
+        setAdminRemarks('');
+
+        setSnackbar({
+          open: true,
+          message: successMsg,
+          severity: 'success'
+        });
+
+        // Synchronize authoritative state from backend
+        await fetchDeletionRequests();
+
+        if (selectedRequest && selectedRequest.requestId === targetRequest.requestId) {
+          setSelectedRequest((prev) => (prev ? { ...prev, status: 'COMPLETED' } : null));
+        }
+      } catch (executeErr) {
+        console.error('Step 2 Execution failed after approval:', executeErr);
+        const execErrMsg =
+          executeErr?.response?.data?.message ||
+          executeErr?.message ||
+          'Backend deletion execution encountered an error.';
+
+        // Partial failure: Approval succeeded, but execution failed
+        const partialFailMessage = `Deletion approval succeeded, but permanent deletion failed. Please check the deletion audit for details. (${execErrMsg})`;
+
+        setActionError(partialFailMessage);
+        setSnackbar({
+          open: true,
+          message: partialFailMessage,
+          severity: 'error'
+        });
+
+        // Refresh list to capture latest backend state (e.g. APPROVED or FAILED)
+        // Do NOT mark as COMPLETED. Do NOT re-run approval. Do NOT auto-retry.
+        await fetchDeletionRequests();
+
+        if (selectedRequest && selectedRequest.requestId === targetRequest.requestId) {
+          setSelectedRequest((prev) => (prev ? { ...prev, status: 'APPROVED' } : null));
+        }
+      }
+    } finally {
+      setProcessing(false);
+      setStepStatus('');
+    }
   };
 
-  const handleSubmitAction = async () => {
-    if (!selectedRequest) return;
+  // ------------------------------------------------------------- rejection workflow
+  const handleOpenRejectDialog = (row) => {
+    setTargetRejectRequest(row);
+    setRejectRemarks('');
+    setRejectDialog(true);
+  };
 
-    const isApprove = actionType === 'APPROVED';
+  const handleCloseRejectDialog = () => {
+    if (rejectSubmitting) return;
+    setRejectDialog(false);
+    setTargetRejectRequest(null);
+    setRejectRemarks('');
+  };
 
-    if (!isApprove && !remarks.trim()) {
+  const handleConfirmReject = async () => {
+    if (!targetRejectRequest?.requestId) return;
+
+    if (!rejectRemarks.trim()) {
       setSnackbar({
         open: true,
         message: 'A rejection reason is required.',
@@ -592,97 +737,93 @@ function KeyplotDeletionRequests() {
     }
 
     try {
-      setSubmitting(true);
-      const token = localStorage.getItem('token');
+      setRejectSubmitting(true);
       const approverId = authservice.userid();
+      const token = localStorage.getItem('token');
+      const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const requestBody = {
-        requestId: selectedRequest.requestId,
-        requestNumber: selectedRequest.requestNumber,
-        keyplotId: selectedRequest.keyplotId,
-        btrId: selectedRequest.btrId,
-        clusterId: getClusterId(selectedRequest, impactPreview),
-        status: actionType,
-        remarks: remarks.trim() || null,
-        approvedRemark: remarks.trim() || null,
-        actionBy: approverId,
-        approvedBy: approverId
-      };
-
-      // Try dedicated endpoint; if backend uses a different path, update state optimistically
-      let actionSuccess = false;
       let responseMsg = '';
 
       try {
-        const response = await axios.post(
-          `${BASE_URL}/user-access/zones/zone_keyplot_deletion_action`,
-          requestBody,
+        const rejectResponse = await api.post(
+          `/btr-service/admin-manage/${targetRejectRequest.requestId}/reject`,
+          {
+            adminId: approverId,
+            adminRemark: rejectRemarks.trim()
+          },
           {
             headers: {
-              Authorization: `Bearer ${token}`,
+              ...authHeader,
               'Content-Type': 'application/json'
             }
           }
         );
-        actionSuccess = true;
-        responseMsg = response.data?.message;
-      } catch (postErr) {
-        console.warn(
-          'Direct action endpoint response:',
-          postErr?.response?.status,
-          postErr?.message
-        );
-        // Fallback: If 404 or backend action route is under alternate name, update UI state
-        if (
-          postErr?.response?.status === 404 ||
-          postErr?.response?.status === 405
-        ) {
-          actionSuccess = true;
-          responseMsg = `Request locally marked as ${isApprove ? 'Approved' : 'Rejected'}`;
+        responseMsg = rejectResponse.data?.message;
+      } catch (rejErr) {
+        if (rejErr?.response?.status === 404) {
+          const fallbackResponse = await api.post(
+            `/user-access/zones/zone_keyplot_deletion_action`,
+            {
+              requestId: targetRejectRequest.requestId,
+              requestNumber: targetRejectRequest.requestNumber,
+              keyplotId: targetRejectRequest.keyplotId,
+              btrId: targetRejectRequest.btrId,
+              clusterId: getClusterId(targetRejectRequest, impactPreview),
+              status: 'REJECTED',
+              remarks: rejectRemarks.trim(),
+              approvedRemark: rejectRemarks.trim(),
+              actionBy: approverId,
+              approvedBy: approverId
+            },
+            {
+              headers: {
+                ...authHeader,
+                'Content-Type': 'application/json'
+              }
+            }
+          );
+          responseMsg = fallbackResponse.data?.message;
         } else {
-          throw postErr;
+          throw rejErr;
         }
       }
 
-      if (actionSuccess) {
-        const savedAt = new Date().toISOString();
-        setRequests((prev) =>
-          prev.map((row) => {
-            if (row.requestId === selectedRequest.requestId) {
-              return {
-                ...row,
-                status: actionType,
-                approvedBy: approverId,
-                approvedByName: 'Current User',
-                approvedAt: savedAt,
-                approvedRemark: remarks.trim() || null
-              };
-            }
-            return row;
-          })
-        );
+      handleCloseRejectDialog();
 
-        closeActionDialog();
-        setSnackbar({
-          open: true,
-          message:
-            responseMsg ||
-            `Keyplot deletion request ${isApprove ? 'approved' : 'rejected'} successfully`,
-          severity: 'success'
-        });
-      }
-    } catch (err) {
-      console.error('Error submitting action:', err);
       setSnackbar({
         open: true,
-        message:
-          err?.response?.data?.message ||
-          err.message ||
-          `Failed to ${isApprove ? 'approve' : 'reject'} deletion request`,
+        message: responseMsg || 'Keyplot deletion request rejected successfully.',
+        severity: 'success'
+      });
+
+      await fetchDeletionRequests();
+
+      if (selectedRequest && selectedRequest.requestId === targetRejectRequest.requestId) {
+        setSelectedRequest((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: 'REJECTED',
+                reviewedBy: approverId,
+                adminRemark: rejectRemarks.trim()
+              }
+            : null
+        );
+      }
+    } catch (err) {
+      console.error('Rejection failed:', err);
+      const errMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Failed to reject deletion request';
+
+      setSnackbar({
+        open: true,
+        message: errMsg,
         severity: 'error'
       });
     } finally {
-      setSubmitting(false);
+      setRejectSubmitting(false);
     }
   };
 
@@ -701,6 +842,7 @@ function KeyplotDeletionRequests() {
 
   const handleRefresh = () => {
     setRefreshKey((k) => k + 1);
+    fetchDeletionRequests();
     setSnackbar({
       open: true,
       message: 'Refreshing keyplot deletion requests…',
@@ -884,7 +1026,7 @@ function KeyplotDeletionRequests() {
 
         {/* Top Metric Cards */}
         <Grid container spacing={2} sx={{ mb: 2.5 }}>
-          <Grid item xs={6} sm={3}>
+          <Grid item xs={6} sm={4} md={2.4}>
             <Card
               sx={{
                 p: 2,
@@ -901,7 +1043,7 @@ function KeyplotDeletionRequests() {
               </Typography>
             </Card>
           </Grid>
-          <Grid item xs={6} sm={3}>
+          <Grid item xs={6} sm={4} md={2.4}>
             <Card
               sx={{
                 p: 2,
@@ -911,14 +1053,31 @@ function KeyplotDeletionRequests() {
               }}
             >
               <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                PENDING ACTION
+                PENDING APPROVAL
               </Typography>
               <Typography variant="h4" fontWeight={700} color="#ed6c02" sx={{ mt: 0.5 }}>
                 {stats.pending}
               </Typography>
             </Card>
           </Grid>
-          <Grid item xs={6} sm={3}>
+          <Grid item xs={6} sm={4} md={2.4}>
+            <Card
+              sx={{
+                p: 2,
+                borderRadius: 2,
+                borderLeft: '5px solid #0288d1',
+                boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
+              }}
+            >
+              <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                AWAITING EXECUTION
+              </Typography>
+              <Typography variant="h4" fontWeight={700} color="#0288d1" sx={{ mt: 0.5 }}>
+                {stats.approved}
+              </Typography>
+            </Card>
+          </Grid>
+          <Grid item xs={6} sm={6} md={2.4}>
             <Card
               sx={{
                 p: 2,
@@ -928,14 +1087,14 @@ function KeyplotDeletionRequests() {
               }}
             >
               <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                APPROVED
+                COMPLETED
               </Typography>
               <Typography variant="h4" fontWeight={700} color="#2e7d32" sx={{ mt: 0.5 }}>
-                {stats.approved}
+                {stats.completed}
               </Typography>
             </Card>
           </Grid>
-          <Grid item xs={6} sm={3}>
+          <Grid item xs={6} sm={6} md={2.4}>
             <Card
               sx={{
                 p: 2,
@@ -1057,8 +1216,11 @@ function KeyplotDeletionRequests() {
                     onChange={(e) => setStatusFilter(e.target.value)}
                   >
                     <MenuItem value="all">All Status</MenuItem>
-                    <MenuItem value="pending">Pending</MenuItem>
-                    <MenuItem value="approved">Approved</MenuItem>
+                    <MenuItem value="pending">Pending Approval</MenuItem>
+                    <MenuItem value="approved">Approved – Awaiting Execution</MenuItem>
+                    <MenuItem value="in_progress">Deletion In Progress</MenuItem>
+                    <MenuItem value="completed">Deletion Completed</MenuItem>
+                    <MenuItem value="failed">Deletion Failed</MenuItem>
                     <MenuItem value="rejected">Rejected</MenuItem>
                   </Select>
                 </FormControl>
@@ -1210,6 +1372,8 @@ function KeyplotDeletionRequests() {
                       const statusInfo = getStatusInfo(row);
                       const isPending =
                         statusInfo.key === 'pending' || statusInfo.key === 'requested';
+                      const isApproved = statusInfo.key === 'approved';
+                      const isInProgress = statusInfo.key === 'in_progress';
                       const hasCluster = row.impactSnapshot?.hasCluster;
 
                       return (
@@ -1349,8 +1513,8 @@ function KeyplotDeletionRequests() {
                           </TableCell>
 
                           {/* Actions */}
-                          <TableCell align="center" sx={{ whiteSpace: 'nowrap', minWidth: 110 }}>
-                            <Stack direction="row" spacing={0.5} justifyContent="center">
+                          <TableCell align="center" sx={{ whiteSpace: 'nowrap', minWidth: 130 }}>
+                            <Stack direction="row" spacing={0.5} justifyContent="center" alignItems="center">
                               <Tooltip title="View Request Details">
                                 <IconButton
                                   size="small"
@@ -1361,18 +1525,29 @@ function KeyplotDeletionRequests() {
                                 </IconButton>
                               </Tooltip>
 
-                              <Tooltip title={isPending ? 'Review Deletion Request' : 'Already actioned'}>
-                                <span>
-                                  <IconButton
-                                    size="small"
-                                    color="success"
-                                    disabled={!isPending}
-                                    onClick={() => handleOpenAction(row)}
-                                  >
-                                    <CheckCircle fontSize="small" />
-                                  </IconButton>
-                                </span>
-                              </Tooltip>
+                              {isPending && (
+                                <>
+                                  <Tooltip title="Approve & Permanently Delete">
+                                    <IconButton
+                                      size="small"
+                                      color="error"
+                                      onClick={() => handleOpenApproveDeleteDialog(row)}
+                                    >
+                                      <DeleteForever fontSize="small" />
+                                    </IconButton>
+                                  </Tooltip>
+
+                                  <Tooltip title="Reject Request">
+                                    <IconButton
+                                      size="small"
+                                      color="default"
+                                      onClick={() => handleOpenRejectDialog(row)}
+                                    >
+                                      <Cancel fontSize="small" sx={{ color: '#d32f2f' }} />
+                                    </IconButton>
+                                  </Tooltip>
+                                </>
+                              )}
                             </Stack>
                           </TableCell>
                         </TableRow>
@@ -2364,7 +2539,7 @@ function KeyplotDeletionRequests() {
                           Actioned By
                         </Typography>
                         <Typography variant="body1" fontWeight={600}>
-                          {displayName(selectedRequest.approvedByName, selectedRequest.approvedBy)}
+                          {displayName(selectedRequest.reviewedByName || selectedRequest.approvedByName, selectedRequest.reviewedBy || selectedRequest.approvedBy)}
                         </Typography>
                       </Grid>
                       <Grid item xs={12} sm={6}>
@@ -2372,10 +2547,10 @@ function KeyplotDeletionRequests() {
                           Actioned On
                         </Typography>
                         <Typography variant="body1" fontWeight={500}>
-                          {formatDate(selectedRequest.approvedAt)} {formatTime(selectedRequest.approvedAt)}
+                          {formatDate(selectedRequest.reviewedAt || selectedRequest.approvedAt)} {formatTime(selectedRequest.reviewedAt || selectedRequest.approvedAt)}
                         </Typography>
                       </Grid>
-                      {selectedRequest.approvedRemark && (
+                      {(selectedRequest.adminRemark || selectedRequest.approvedRemark) && (
                         <Grid item xs={12}>
                           <Typography variant="caption" color="text.secondary" display="block">
                             Approver Remarks
@@ -2389,7 +2564,7 @@ function KeyplotDeletionRequests() {
                               mt: 0.5
                             }}
                           >
-                            <Typography variant="body2">{selectedRequest.approvedRemark}</Typography>
+                            <Typography variant="body2">{selectedRequest.adminRemark || selectedRequest.approvedRemark}</Typography>
                           </Paper>
                         </Grid>
                       )}
@@ -2404,35 +2579,59 @@ function KeyplotDeletionRequests() {
         <DialogActions sx={{ p: 2, bgcolor: '#f8f9fa', borderTop: '1px solid #e0e0e0' }}>
           {selectedRequest &&
             ['pending', 'requested'].includes(getStatusInfo(selectedRequest).key) && (
-              <Button
-                variant="contained"
-                color="primary"
-                onClick={() => {
-                  setViewDialog(false);
-                  handleOpenAction(selectedRequest);
-                }}
-                sx={{ bgcolor: '#05307a' }}
-              >
-                Proceed with This Request
-              </Button>
+              <>
+                <Button
+                  variant="contained"
+                  color="error"
+                  startIcon={<DeleteForever />}
+                  onClick={() => {
+                    const req = selectedRequest;
+                    setViewDialog(false);
+                    handleOpenApproveDeleteDialog(req);
+                  }}
+                  sx={{ minWidth: 240 }}
+                >
+                  Approve & Permanently Delete
+                </Button>
+                <Button
+                  variant="outlined"
+                  color="error"
+                  startIcon={<Cancel />}
+                  onClick={() => {
+                    const req = selectedRequest;
+                    setViewDialog(false);
+                    handleOpenRejectDialog(req);
+                  }}
+                >
+                  Reject Request
+                </Button>
+              </>
             )}
+
           <Button onClick={() => setViewDialog(false)} variant="outlined">
             Close
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* ================= REVIEW ACTION DIALOG ================= */}
+      {/* ================= APPROVE & PERMANENTLY DELETE CONFIRMATION DIALOG ================= */}
       <Dialog
-        open={actionDialog}
-        onClose={() => !submitting && closeActionDialog()}
+        open={approveDeleteDialog}
+        onClose={() => !processing && handleCloseApproveDeleteDialog()}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { borderRadius: 3, maxWidth: '620px', width: '100%' } }}
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            maxWidth: '640px',
+            width: '100%',
+            overflow: 'hidden'
+          }
+        }}
       >
         <DialogTitle
           sx={{
-            bgcolor: '#05307a',
+            bgcolor: '#c62828',
             color: 'white',
             py: 2,
             display: 'flex',
@@ -2440,262 +2639,354 @@ function KeyplotDeletionRequests() {
             alignItems: 'center'
           }}
         >
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Review Keyplot Deletion Request
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)' }}>
-              {selectedRequest?.requestNumber || 'Deletion Request'}
-            </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DeleteForever sx={{ fontSize: 28, color: 'white' }} />
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: 'white' }}>
+                Approve & Permanently Delete KeyPlot
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)' }}>
+                {targetRequest?.requestNumber || 'Permanent KeyPlot Deletion'}
+              </Typography>
+            </Box>
           </Box>
-          <IconButton onClick={closeActionDialog} sx={{ color: 'white' }} size="small" disabled={submitting}>
+          <IconButton
+            onClick={handleCloseApproveDeleteDialog}
+            sx={{ color: 'white' }}
+            size="small"
+            disabled={processing}
+          >
             <Clear fontSize="small" />
           </IconButton>
         </DialogTitle>
 
         <DialogContent dividers sx={{ p: 3 }}>
-          {actionType === 'APPROVED' ? (
-            <Alert severity="error" icon={<Warning fontSize="small" />} sx={{ mb: 2.5, borderRadius: 2 }}>
-              <strong>Critical Permanent Action:</strong> Approving this deletion request will{' '}
-              <strong>permanently erase</strong> this keyplot along with all linked cluster data, crops,
-              NUC records, and Form 1 log entries. This action cannot be undone.
-              {selectedRequest?.impactSnapshot?.hasCluster && (
-                <span>
-                  {' '}This keyplot has an associated cluster{' '}
-                  {selectedRequest.impactSnapshot.clusterNumber != null && (
-                    <strong>(Cluster #{selectedRequest.impactSnapshot.clusterNumber})</strong>
-                  )}{' '}
-                  with{' '}
-                  <strong>
-                    {impactPreview?.clusterDetailsFound ??
-                      selectedRequest.impactSnapshot.totalClusterDetailsImpacted ??
-                      1}{' '}
-                    cluster detail(s)
-                  </strong>
-                  {impactPreview && impactPreview.tourDiaryRecordsFound > 0 && (
-                    <span>
-                      {' '}and <strong>{impactPreview.tourDiaryRecordsFound} tour diary visit(s)</strong>
-                    </span>
-                  )}{' '}
-                  that will be affected.
-                </span>
-              )}
-            </Alert>
-          ) : (
-            <Alert severity="info" icon={<Info fontSize="small" />} sx={{ mb: 2.5, borderRadius: 2 }}>
-              Rejecting keeps the keyplot intact in the system. Please provide a clear rejection reason.
-            </Alert>
-          )}
+          <Alert
+            severity="error"
+            icon={<Warning fontSize="small" />}
+            sx={{
+              mb: 2.5,
+              borderRadius: 2,
+              '& .MuiAlert-message': { fontWeight: 500 }
+            }}
+          >
+            <strong>Warning:</strong> This operation will permanently delete the selected KeyPlot and its associated records. This action cannot be undone.
+          </Alert>
 
-          {selectedRequest && (
-            <>
-              <RequestSummary row={selectedRequest} />
+          <Paper
+            variant="outlined"
+            sx={{
+              p: 2,
+              mb: 2.5,
+              bgcolor: '#fff8f8',
+              borderColor: '#ffcdd2',
+              borderRadius: 2
+            }}
+          >
+            <Typography variant="subtitle2" fontWeight={700} color="#b71c1c" sx={{ mb: 1.5 }}>
+              Deletion Target Information
+            </Typography>
 
-              {/* Permanent Wipeout Impact Summary Card */}
-              {actionType === 'APPROVED' && (
-                <Paper
-                  variant="outlined"
-                  sx={{
-                    p: 2,
-                    mb: 2.5,
-                    bgcolor: '#fff5f5',
-                    borderColor: '#ffcdd2',
-                    borderRadius: 2
-                  }}
+            <Grid container spacing={1.5}>
+              <Grid item xs={12} sm={6}>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  Request Number
+                </Typography>
+                <Typography variant="body2" fontWeight={600} color="#05307a">
+                  {targetRequest?.requestNumber || '—'}
+                </Typography>
+              </Grid>
+
+              <Grid item xs={12} sm={6}>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  KeyPlot ID
+                </Typography>
+                <Typography
+                  variant="body2"
+                  fontWeight={500}
+                  sx={{ fontFamily: 'monospace', fontSize: '0.8rem', wordBreak: 'break-all' }}
                 >
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                    <DeleteForever color="error" fontSize="small" />
-                    <Typography variant="subtitle2" fontWeight={700} color="#c62828">
-                      Permanent Data Wipeout Warning
-                    </Typography>
-                  </Stack>
-                  <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
-                    Approving will permanently erase all associated records from the database:
-                  </Typography>
-                  <Grid container spacing={1}>
-                    <Grid item xs={6} sm={3}>
-                      <Box sx={{ p: 1, bgcolor: 'white', borderRadius: 1, border: '1px solid #ffcdd2', textAlign: 'center' }}>
-                        <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
-                          CROPS
-                        </Typography>
-                        <Typography variant="h6" fontWeight={700} color="#e65100">
-                          {clusterLog?.cropDetails ? clusterLog.cropDetails.length : (impactPreview?.cropRecordsFound ?? 0)}
-                        </Typography>
-                      </Box>
-                    </Grid>
-                    <Grid item xs={6} sm={3}>
-                      <Box sx={{ p: 1, bgcolor: 'white', borderRadius: 1, border: '1px solid #ffcdd2', textAlign: 'center' }}>
-                        <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
-                          NUC RECORDS
-                        </Typography>
-                        <Typography variant="h6" fontWeight={700} color="#6a1b9a">
-                          {clusterLog?.nucDetails ? clusterLog.nucDetails.length : (impactPreview?.nucRecordsFound ?? 0)}
-                        </Typography>
-                      </Box>
-                    </Grid>
-                    <Grid item xs={6} sm={3}>
-                      <Box sx={{ p: 1, bgcolor: 'white', borderRadius: 1, border: '1px solid #ffcdd2', textAlign: 'center' }}>
-                        <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
-                          CLUSTER DETAILS
-                        </Typography>
-                        <Typography variant="h6" fontWeight={700} color="#c62828">
-                          {impactPreview?.clusterDetailsFound ?? selectedRequest?.impactSnapshot?.totalClusterDetailsImpacted ?? 1}
-                        </Typography>
-                      </Box>
-                    </Grid>
-                    <Grid item xs={6} sm={3}>
-                      <Box sx={{ p: 1, bgcolor: 'white', borderRadius: 1, border: '1px solid #ffcdd2', textAlign: 'center' }}>
-                        <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
-                          TOUR VISITS
-                        </Typography>
-                        <Typography variant="h6" fontWeight={700} color="#f57c00">
-                          {impactPreview?.tourDiaryRecordsFound ?? 0}
-                        </Typography>
-                      </Box>
-                    </Grid>
-                  </Grid>
+                  {targetRequest?.keyplotId || '—'}
+                </Typography>
+              </Grid>
 
-                  {/* Compact preview of crops & NUC labels */}
-                  {clusterLog?.cropDetails && clusterLog.cropDetails.length > 0 && (
-                    <Box sx={{ mt: 1.5, pt: 1, borderTop: '1px dashed #ffcdd2' }}>
-                      <Typography variant="caption" fontWeight={600} color="#c62828" display="block" sx={{ mb: 0.5 }}>
-                        Crops to be deleted:
-                      </Typography>
-                      <Stack direction="row" spacing={0.5} flexWrap="wrap" sx={{ gap: 0.5 }}>
-                        {clusterLog.cropDetails.map((c, i) => (
-                          <Chip
-                            key={i}
-                            size="small"
-                            label={`${cleanCropName(c.cropNameEn || c.cropName)} (${c.cropArea ?? 0} cent)`}
-                            sx={{ height: 20, fontSize: '0.68rem', bgcolor: '#ffebee', color: '#b71c1c' }}
-                          />
-                        ))}
-                      </Stack>
-                    </Box>
-                  )}
+              <Grid item xs={12} sm={6}>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  BTR ID
+                </Typography>
+                <Typography variant="body2" fontWeight={600}>
+                  {targetRequest?.btrId ?? '—'}
+                </Typography>
+              </Grid>
 
-                  {clusterLog?.nucDetails && clusterLog.nucDetails.length > 0 && (
-                    <Box sx={{ mt: 1, pt: 1, borderTop: '1px dashed #ffcdd2' }}>
-                      <Typography variant="caption" fontWeight={600} color="#c62828" display="block" sx={{ mb: 0.5 }}>
-                        NUC Blocks to be deleted:
-                      </Typography>
-                      <Stack direction="row" spacing={0.5} flexWrap="wrap" sx={{ gap: 0.5 }}>
-                        {clusterLog.nucDetails.map((n, i) => (
-                          <Chip
-                            key={i}
-                            size="small"
-                            label={`Block ${n.clusterLabel || '—'} (NUC: ${n.nucArea ?? 0}, FFS: ${n.ffsArea ?? 0}, COS: ${n.cosArea ?? 0})`}
-                            sx={{ height: 20, fontSize: '0.68rem', bgcolor: '#f3e5f5', color: '#4a148c' }}
-                          />
-                        ))}
-                      </Stack>
-                    </Box>
-                  )}
-                </Paper>
-              )}
-
-              {/* Decision selector */}
-              <FormControl fullWidth size="small" sx={{ mb: 2.5 }}>
-                <InputLabel id="keyplot-decision-label">Decision</InputLabel>
-                <Select
-                  labelId="keyplot-decision-label"
-                  value={actionType}
-                  label="Decision"
-                  onChange={handleDecisionChange}
-                  disabled={submitting}
-                  sx={{
-                    fontWeight: 600,
-                    color: actionType === 'APPROVED' ? '#d32f2f' : '#2e7d32',
-                    '& .MuiOutlinedInput-notchedOutline': {
-                      borderWidth: 2,
-                      borderColor: actionType === 'APPROVED' ? '#d32f2f' : '#2e7d32'
-                    }
-                  }}
+              <Grid item xs={12} sm={6}>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  Cluster Number
+                </Typography>
+                <Typography
+                  variant="body2"
+                  fontWeight={600}
+                  color={
+                    targetRequest?.clusterNumber != null || targetRequest?.impactSnapshot?.clusterNumber != null
+                      ? '#c62828'
+                      : 'text.primary'
+                  }
                 >
-                  <MenuItem value="APPROVED" sx={{ color: '#d32f2f', fontWeight: 600 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <DeleteForever fontSize="small" sx={{ color: '#d32f2f' }} />
-                      Approve Deletion
-                    </Box>
-                  </MenuItem>
-                  <MenuItem value="REJECTED" sx={{ color: '#2e7d32', fontWeight: 600 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Cancel fontSize="small" sx={{ color: '#2e7d32' }} />
-                      Reject Deletion Request
-                    </Box>
-                  </MenuItem>
-                </Select>
-              </FormControl>
+                  {targetRequest?.clusterNumber != null
+                    ? `Cluster #${targetRequest.clusterNumber}`
+                    : targetRequest?.impactSnapshot?.clusterNumber != null
+                    ? `Cluster #${targetRequest.impactSnapshot.clusterNumber}`
+                    : 'No Associated Cluster'}
+                </Typography>
+              </Grid>
 
-              {actionType === 'APPROVED' ? (
-                <>
-                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                    Approver Remarks (Optional)
+              <Grid item xs={12} sm={6}>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  Zone & Taluk
+                </Typography>
+                <Typography variant="body2" fontWeight={500}>
+                  {targetRequest?.zoneName || '—'}
+                  {targetRequest?.talukName ? ` (${targetRequest.talukName})` : ''}
+                </Typography>
+              </Grid>
+
+              <Grid item xs={12} sm={6}>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  Agricultural Year
+                </Typography>
+                <Typography variant="body2" fontWeight={600}>
+                  {targetRequest?.agriYear || '—'}
+                </Typography>
+              </Grid>
+
+              <Grid item xs={12} sm={6}>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  Requested By
+                </Typography>
+                <Typography variant="body2" fontWeight={500}>
+                  {displayName(targetRequest?.requestedByName, targetRequest?.requestedBy)}
+                </Typography>
+              </Grid>
+
+              <Grid item xs={12} sm={6}>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  Land Type
+                </Typography>
+                <Typography variant="body2" fontWeight={600}>
+                  {targetRequest?.landType || '—'}
+                </Typography>
+              </Grid>
+
+              <Grid item xs={12}>
+                <Typography variant="caption" color="text.secondary" display="block">
+                  Request Reason
+                </Typography>
+                <Typography variant="body2" sx={{ fontStyle: 'italic', color: '#b71c1c' }}>
+                  &ldquo;{targetRequest?.reason || 'No reason specified'}&rdquo;
+                </Typography>
+              </Grid>
+            </Grid>
+          </Paper>
+
+          {/* Impact Snapshot Preview */}
+          <Paper
+            variant="outlined"
+            sx={{
+              p: 2,
+              mb: 2.5,
+              bgcolor: '#f8fafc',
+              borderColor: '#90caf9',
+              borderRadius: 2
+            }}
+          >
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+              <Hub color="primary" fontSize="small" />
+              <Typography variant="subtitle2" fontWeight={700} color="#05307a">
+                Deletion Impact Snapshot
+              </Typography>
+            </Stack>
+            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
+              The following associated records will be permanently removed across Form Service and BTR Service:
+            </Typography>
+            <Grid container spacing={1}>
+              <Grid item xs={6} sm={3}>
+                <Box sx={{ p: 1, bgcolor: 'white', borderRadius: 1, border: '1px solid #e0e0e0', textAlign: 'center' }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
+                    CROPS
                   </Typography>
-                  <TextField
-                    fullWidth
-                    multiline
-                    rows={3}
-                    value={remarks}
-                    onChange={(e) => setRemarks(e.target.value)}
-                    placeholder="Add approval justification or notes..."
-                    variant="outlined"
-                    size="small"
-                    disabled={submitting}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                  />
-                </>
-              ) : (
-                <>
-                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                    Rejection Reason *
+                  <Typography variant="h6" fontWeight={700} color="#e65100">
+                    {clusterLog?.cropDetails ? clusterLog.cropDetails.length : (impactPreview?.cropRecordsFound ?? 0)}
                   </Typography>
-                  <TextField
-                    fullWidth
-                    multiline
-                    rows={3}
-                    value={remarks}
-                    onChange={(e) => setRemarks(e.target.value)}
-                    placeholder="State the reason why this deletion request is rejected..."
-                    variant="outlined"
-                    size="small"
-                    required
-                    disabled={submitting}
-                    error={!remarks.trim()}
-                    helperText={!remarks.trim() ? 'A rejection reason is required' : ''}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                  />
-                </>
-              )}
-            </>
+                </Box>
+              </Grid>
+              <Grid item xs={6} sm={3}>
+                <Box sx={{ p: 1, bgcolor: 'white', borderRadius: 1, border: '1px solid #e0e0e0', textAlign: 'center' }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
+                    NUC RECORDS
+                  </Typography>
+                  <Typography variant="h6" fontWeight={700} color="#6a1b9a">
+                    {clusterLog?.nucDetails ? clusterLog.nucDetails.length : (impactPreview?.nucRecordsFound ?? 0)}
+                  </Typography>
+                </Box>
+              </Grid>
+              <Grid item xs={6} sm={3}>
+                <Box sx={{ p: 1, bgcolor: 'white', borderRadius: 1, border: '1px solid #e0e0e0', textAlign: 'center' }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
+                    CLUSTER DETAILS
+                  </Typography>
+                  <Typography variant="h6" fontWeight={700} color="#c62828">
+                    {impactPreview?.clusterDetailsFound ?? targetRequest?.impactSnapshot?.totalClusterDetailsImpacted ?? 1}
+                  </Typography>
+                </Box>
+              </Grid>
+              <Grid item xs={6} sm={3}>
+                <Box sx={{ p: 1, bgcolor: 'white', borderRadius: 1, border: '1px solid #e0e0e0', textAlign: 'center' }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
+                    TOUR VISITS
+                  </Typography>
+                  <Typography variant="h6" fontWeight={700} color="#f57c00">
+                    {impactPreview?.tourDiaryRecordsFound ?? 0}
+                  </Typography>
+                </Box>
+              </Grid>
+            </Grid>
+          </Paper>
+
+          {/* Admin Remarks Input */}
+          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+            Admin Remarks (Optional)
+          </Typography>
+          <TextField
+            fullWidth
+            multiline
+            rows={2}
+            value={adminRemarks}
+            onChange={(e) => setAdminRemarks(e.target.value)}
+            placeholder="Add administrative remarks or approval notes (optional)..."
+            variant="outlined"
+            size="small"
+            disabled={processing}
+            sx={{ mb: 2, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+          />
+
+          {actionError && (
+            <Alert severity="error" sx={{ borderRadius: 2 }}>
+              <strong>Operation Failed:</strong> {actionError}
+            </Alert>
           )}
         </DialogContent>
 
         <DialogActions sx={{ p: 2, bgcolor: '#f8f9fa', borderTop: '1px solid #e0e0e0' }}>
-          <Button onClick={closeActionDialog} variant="outlined" startIcon={<Clear />} disabled={submitting}>
+          <Button
+            onClick={handleCloseApproveDeleteDialog}
+            variant="outlined"
+            disabled={processing}
+          >
             Cancel
           </Button>
           <Button
             variant="contained"
-            color={actionType === 'APPROVED' ? 'error' : 'success'}
-            onClick={handleSubmitAction}
-            disabled={submitting || (actionType === 'REJECTED' && !remarks.trim())}
+            color="error"
+            onClick={handleConfirmApproveAndDelete}
+            disabled={processing}
             startIcon={
-              submitting ? (
+              processing ? (
                 <CircularProgress size={16} color="inherit" />
-              ) : actionType === 'APPROVED' ? (
-                <DeleteForever />
               ) : (
-                <CheckCircle />
+                <DeleteForever />
+              )
+            }
+            sx={{ minWidth: 260 }}
+          >
+            {processing ? (stepStatus || 'Processing Deletion…') : 'Approve & Permanently Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* ================= REJECTION DIALOG ================= */}
+      <Dialog
+        open={rejectDialog}
+        onClose={() => !rejectSubmitting && handleCloseRejectDialog()}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: 3, maxWidth: '560px', width: '100%' } }}
+      >
+        <DialogTitle
+          sx={{
+            bgcolor: '#d32f2f',
+            color: 'white',
+            py: 2,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Cancel sx={{ fontSize: 26, color: 'white' }} />
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                Reject Deletion Request
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)' }}>
+                {targetRejectRequest?.requestNumber || 'Deletion Request'}
+              </Typography>
+            </Box>
+          </Box>
+          <IconButton onClick={handleCloseRejectDialog} sx={{ color: 'white' }} size="small" disabled={rejectSubmitting}>
+            <Clear fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+
+        <DialogContent dividers sx={{ p: 3 }}>
+          <Alert severity="warning" icon={<Info fontSize="small" />} sx={{ mb: 2.5, borderRadius: 2 }}>
+            Rejecting keeps the keyplot intact in the system. A rejection reason is required.
+          </Alert>
+
+          {targetRejectRequest && (
+            <Box sx={{ mb: 2.5 }}>
+              <RequestSummary row={targetRejectRequest} />
+            </Box>
+          )}
+
+          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+            Rejection Reason *
+          </Typography>
+          <TextField
+            fullWidth
+            multiline
+            rows={3}
+            value={rejectRemarks}
+            onChange={(e) => setRejectRemarks(e.target.value)}
+            placeholder="State the reason why this deletion request is rejected..."
+            variant="outlined"
+            size="small"
+            required
+            disabled={rejectSubmitting}
+            error={!rejectRemarks.trim()}
+            helperText={!rejectRemarks.trim() ? 'A rejection reason is required' : ''}
+            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+          />
+        </DialogContent>
+
+        <DialogActions sx={{ p: 2, bgcolor: '#f8f9fa', borderTop: '1px solid #e0e0e0' }}>
+          <Button onClick={handleCloseRejectDialog} variant="outlined" startIcon={<Clear />} disabled={rejectSubmitting}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={handleConfirmReject}
+            disabled={rejectSubmitting || !rejectRemarks.trim()}
+            startIcon={
+              rejectSubmitting ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <Cancel />
               )
             }
             sx={{ minWidth: 160 }}
           >
-            {submitting
-              ? 'Saving…'
-              : actionType === 'APPROVED'
-                ? 'Approve Deletion'
-                : 'Reject Request'}
+            {rejectSubmitting ? 'Rejecting…' : 'Reject Request'}
           </Button>
         </DialogActions>
       </Dialog>

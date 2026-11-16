@@ -16,7 +16,8 @@ import {
   UserSwitchOutlined,
   DeliveredProcedureOutlined,
   AppstoreOutlined,
-  ProfileOutlined
+  ProfileOutlined,
+  LineChartOutlined
 } from '@ant-design/icons';
 import authservice from 'pages/authentication/services/authservice';
 
@@ -38,7 +39,8 @@ const icons = {
   UserSwitchOutlined,
   DeliveredProcedureOutlined,
   AppstoreOutlined,
-  ProfileOutlined
+  ProfileOutlined,
+  LineChartOutlined
 };
 
 // ==============================|| MENU ITEMS - UTILITIES ||============================== //
@@ -135,9 +137,16 @@ const cceview = {
 const ccereport = {
   id: 'util-ccereport',
   title: 'CCE Report',
-  type: 'item',
   url: '/schemes/earas/cce/CceReport',
   icon: icons.ProfileOutlined
+};
+
+const advanceForecast = {
+  id: 'util-advance-forecast',
+  title: 'Advance Forecast',
+  type: 'item',
+  url: '/schemes/earas/advance_forecast',
+  icon: icons.LineChartOutlined
 };
 
 // Role-based logic with fallback
@@ -165,6 +174,7 @@ if (role == 'Super Admin' || role === 'IT Admin' || role === 'District Level App
     clusterFormation,
     ClusterFormView,
     workallocation,
+    advanceForecast,
     // cceview,
     // ccereport
   );
