@@ -168,7 +168,6 @@ export default function Notification() {
       const content =
         data.notifications?.content ||
         (Array.isArray(data.notifications) ? data.notifications : []);
-
       setNotifications(content);
       setTotalUnread(unread);
     } catch (err) {
@@ -333,9 +332,8 @@ export default function Notification() {
     if (!item.isRead) {
       handleMarkAsRead(item.id);
     }
-    setOpen(false);
-
     if (item.actionUrl) {
+      setOpen(false);
       navigate(item.actionUrl);
     }
   };
@@ -522,11 +520,18 @@ export default function Notification() {
                       const meta = getNotificationMeta(item);
                       const isUnread = !item.isRead;
                       const isItemMarking = markingReadIds.includes(item.id);
+                      const clusterNo = [
+                        item.clusterNo,
+                        item.payload?.clusterNo,
+                        item.clusterNumber,
+                        item.payload?.clusterNumber
+                      ].find((val) => val !== null && val !== undefined && val !== '');
+                      const remarksText = item.payload?.remarks || item.payload?.remark || item.remarks || item.remark;
 
                       return (
                         <Box key={item.id || item.eventId || index}>
                           <ListItemButton
-                            // onClick={() => handleItemClick(item)}
+                            onClick={() => handleItemClick(item)}
                             sx={{
                               py: 1.25,
                               px: 2,
@@ -556,7 +561,7 @@ export default function Notification() {
 
                             <ListItemText
                               primary={
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.25 }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.25, flexWrap: 'wrap' }}>
                                   <Typography
                                     variant="subtitle2"
                                     sx={{
@@ -567,6 +572,21 @@ export default function Notification() {
                                   >
                                     {item.title}
                                   </Typography>
+                                  {clusterNo != null && (
+                                    <Chip
+                                      label={`Cluster #${clusterNo}`}
+                                      size="small"
+                                      sx={{
+                                        height: 19,
+                                        fontSize: '0.65rem',
+                                        fontWeight: 700,
+                                        bgcolor: '#e6f4ff',
+                                        color: '#0958d9',
+                                        border: '1px solid #91caff',
+                                        borderRadius: 1
+                                      }}
+                                    />
+                                  )}
                                   {isUnread && (
                                     <Box
                                       sx={{
@@ -594,8 +614,8 @@ export default function Notification() {
                                     {item.message}
                                   </Typography>
 
-                                  {/* Optional payload remark */}
-                                  {item.payload?.remark && (
+                                  {/* Optional payload remarks */}
+                                  {remarksText && (
                                     <Typography
                                       variant="caption"
                                       sx={{
@@ -610,7 +630,7 @@ export default function Notification() {
                                         fontSize: '0.74rem'
                                       }}
                                     >
-                                      &ldquo;{item.payload.remark}&rdquo;
+                                      &ldquo;{remarksText}&rdquo;
                                     </Typography>
                                   )}
 

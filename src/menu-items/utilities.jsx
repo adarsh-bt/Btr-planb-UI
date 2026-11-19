@@ -46,7 +46,8 @@ const icons = {
 // ==============================|| MENU ITEMS - UTILITIES ||============================== //
 
 
-const role = authservice.getrole()?.trim(); // safely get and trim role
+const rawRole = authservice.getrole();
+const role = Array.isArray(rawRole) ? rawRole[0]?.trim() : rawRole?.trim(); // safely get and trim role
 
 const utilities = {
   id: 'utilities',
@@ -149,6 +150,22 @@ const advanceForecast = {
   icon: icons.LineChartOutlined
 };
 
+const form1EditStatus = {
+  id: 'util-form1-status',
+  title: 'Form 1 Edit Status',
+  type: 'item',
+  url: 'approval_manage/form1_status_approvals',
+  icon: icons.FormOutlined
+};
+
+const cceEditStatus = {
+  id: 'util-cce-status',
+  title: 'CCE Edit Status',
+  type: 'item',
+  url: 'approval_manage/Cce_approvals',
+  icon: icons.AppstoreOutlined
+};
+
 // Role-based logic with fallback
 if (role == 'Super Admin' || role === 'IT Admin' || role === 'District Level Approver' || role === 'Taluk Level Approver') {
   utilities.children.push(
@@ -158,6 +175,12 @@ if (role == 'Super Admin' || role === 'IT Admin' || role === 'District Level App
     // viewBtr,
     // keyPlot,
     // clusterFormation
+  );
+} else if (role === 'Field Inspector') {
+  utilities.children.push(
+    zoneDetails,
+    form1EditStatus,
+    cceEditStatus
   );
 } else if (role === 'District Level Data Viewer' || role === 'State Level Viewer') {
   utilities.children.push(

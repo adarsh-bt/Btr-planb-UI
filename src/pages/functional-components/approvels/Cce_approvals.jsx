@@ -58,7 +58,37 @@ import api from 'api/api';
 
 function CceApprovals() {
   const BASE_URL = mainapi.BASE_URL;
-  const role = authservice.getrole()?.trim();
+
+  // Role resolution
+  const rawRole = authservice.getrole();
+  const userRoles = Array.isArray(rawRole)
+    ? rawRole.map((r) => String(r).trim())
+    : rawRole
+    ? [String(rawRole).trim()]
+    : [];
+  const designation = String(authservice.getdesignation() || localStorage.getItem('des') || '').trim();
+
+  // Field Inspector role is view-only (no approve / reject privileges)
+  const isFieldInspector =
+    userRoles.some((r) => r.toLowerCase() === 'field inspector') ||
+    designation.toLowerCase() === 'field inspector';
+
+  const isApprover =
+    !isFieldInspector &&
+    (userRoles.some((r) =>
+      [
+        'Taluk Level Approver',
+        'District Level Approver',
+        'Super Admin',
+        'State Level Approver',
+        'IT Admin'
+      ].includes(r) ||
+      r.toLowerCase().includes('approver') ||
+      r.toLowerCase().includes('admin')
+    ) || (typeof authservice.hasAllowedRole === 'function' && authservice.hasAllowedRole()));
+
+  // Only authorized approvers can review/action CCE requests; Field Inspector can only view
+  const canAction = isApprover && !isFieldInspector;
 
   // Data state
   const [requests, setRequests] = useState([]);
@@ -338,6 +368,14 @@ function CceApprovals() {
   };
 
   const handleOpenAction = (row) => {
+    if (!canAction) {
+      setSnackbar({
+        open: true,
+        message: 'Field Inspectors have view-only access and cannot review or approve CCE edit requests.',
+        severity: 'warning'
+      });
+      return;
+    }
     setSelectedRequest(row);
     setActionType('APPROVED');
     setRemarks('');
@@ -358,6 +396,15 @@ function CceApprovals() {
 
   const handleSubmitAction = async () => {
     if (!selectedRequest) return;
+
+    if (!canAction) {
+      setSnackbar({
+        open: true,
+        message: 'Field Inspectors have view-only access and cannot submit CCE approval decisions.',
+        severity: 'warning'
+      });
+      return;
+    }
 
     const isApprove = actionType === 'APPROVED';
 
@@ -511,7 +558,7 @@ function CceApprovals() {
     { key: 'districtName', label: 'District', sortable: true },
     { key: 'requestedAt', label: 'Requested By & On', sortable: true },
     { key: 'status', label: 'Status', sortable: true },
-    { key: 'action', label: 'Actions', sortable: false }
+    { key: 'action', label: canAction ? 'Actions' : 'View', sortable: false }
   ];
 
   // Request summary inside the Review Dialog
@@ -619,9 +666,20 @@ function CceApprovals() {
         {/* Page Title & Scope Header */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 2 }}>
           <Box>
-            <Typography variant="h3" sx={{ fontWeight: 700, color: '#05307a' }}>
-              CCE Edit Request Approvals
-            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+              <Typography variant="h3" sx={{ fontWeight: 700, color: '#05307a' }}>
+                CCE Edit Request Approvals
+              </Typography>
+              {isFieldInspector && (
+                <Chip
+                  label="View Only (Field Inspector)"
+                  size="small"
+                  color="info"
+                  variant="outlined"
+                  sx={{ fontWeight: 600, fontSize: '0.75rem', bgcolor: 'rgba(2, 136, 209, 0.08)' }}
+                />
+              )}
+            </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
               Review, verify, and approve/reject Crop Cutting Experiment (CCE) cluster edit requests
             </Typography>
@@ -1054,22 +1112,24 @@ function CceApprovals() {
                                 </IconButton>
                               </Tooltip>
 
-                              <Tooltip title={isPending ? 'Review & Approve / Reject' : 'Already actioned'}>
-                                <span>
-                                  <IconButton
-                                    size="small"
-                                    disabled={!isPending}
-                                    onClick={() => handleOpenAction(row)}
-                                    sx={{
-                                      color: isPending ? '#16a34a' : '#94a3b8',
-                                      bgcolor: isPending ? '#dcfce7' : '#f1f5f9',
-                                      '&:hover': { bgcolor: isPending ? '#bbf7d0' : '#f1f5f9' }
-                                    }}
-                                  >
-                                    <CheckCircle fontSize="small" />
-                                  </IconButton>
-                                </span>
-                              </Tooltip>
+                              {canAction && (
+                                <Tooltip title={isPending ? 'Review & Approve / Reject' : 'Already actioned'}>
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      disabled={!isPending}
+                                      onClick={() => handleOpenAction(row)}
+                                      sx={{
+                                        color: isPending ? '#16a34a' : '#94a3b8',
+                                        bgcolor: isPending ? '#dcfce7' : '#f1f5f9',
+                                        '&:hover': { bgcolor: isPending ? '#bbf7d0' : '#f1f5f9' }
+                                      }}
+                                    >
+                                      <CheckCircle fontSize="small" />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              )}
                             </Box>
                           </TableCell>
                         </TableRow>

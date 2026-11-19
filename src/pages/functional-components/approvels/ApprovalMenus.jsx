@@ -23,7 +23,18 @@ import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
 
 function ApprovalMenus() {
   const theme = useTheme();
-  const role = authservice.getrole()?.trim();
+  const rawRole = authservice.getrole();
+  const userRoles = Array.isArray(rawRole)
+    ? rawRole.map((r) => String(r).trim())
+    : rawRole
+    ? [String(rawRole).trim()]
+    : [];
+  const des = String(authservice.getdesignation() || localStorage.getItem('des') || '').trim();
+  const role = userRoles[0] || des || '';
+
+  const isFieldInspector =
+    userRoles.some((r) => r.toLowerCase() === 'field inspector') ||
+    des.toLowerCase() === 'field inspector';
   return (
     <Grid container spacing={3}>
       <Breadcrumb />
@@ -157,7 +168,7 @@ function ApprovalMenus() {
                   </Box>
                   <Box sx={{ textAlign: { xs: 'center', sm: 'left' } }}>
                     <Typography sx={{ fontWeight: 'bold', color: '#fff', fontSize: { xs: '0.95rem', sm: '1rem', md: '1.1rem' }, mb: 0.5 }}>
-                      Zone Cluster
+                      Cluster Area
                     </Typography>
                     <Typography sx={{ fontWeight: 'bold', color: '#fff', fontSize: { xs: '0.95rem', sm: '1rem', md: '1.1rem' }, mb: 0.5 }}>
                       Approvals
@@ -359,13 +370,10 @@ function ApprovalMenus() {
                 </Box>
                 <Box sx={{ textAlign: { xs: 'center', sm: 'left' } }}>
                   <Typography sx={{ fontWeight: 'bold', color: '#fff', fontSize: { xs: '1rem', sm: '1.1rem', md: '1.2rem' }, mb: 0.5 }}>
-                    Form status
+                    Form 1 Edit
                   </Typography>
-                  {/* <Typography sx={{ fontWeight: 'bold', color: '#fff', fontSize: { xs: '1rem', sm: '1.1rem', md: '1.2rem' }, mb: 0.5 }}>
-        Approvals
-      </Typography> */}
                   <Typography variant="subtitle2" sx={{ color: 'rgba(255,255,255,0.85)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: { xs: '0.65rem', sm: '0.7rem' } }}>
-                    Pending Approval
+                    {isFieldInspector ? 'Request Status' : 'Pending Approval'}
                   </Typography>
                 </Box>
               </Card>
@@ -428,13 +436,10 @@ function ApprovalMenus() {
                 </Box>
                 <Box sx={{ textAlign: { xs: 'center', sm: 'left' } }}>
                   <Typography sx={{ fontWeight: 'bold', color: '#fff', fontSize: { xs: '1rem', sm: '1.1rem', md: '1.2rem' }, mb: 0.5 }}>
-                    Cce Approvals
+                    CCE Edit
                   </Typography>
-                  {/* <Typography sx={{ fontWeight: 'bold', color: '#fff', fontSize: { xs: '1rem', sm: '1.1rem', md: '1.2rem' }, mb: 0.5 }}>
-        Approvals
-      </Typography> */}
                   <Typography variant="subtitle2" sx={{ color: 'rgba(255,255,255,0.85)', textTransform: 'uppercase', letterSpacing: '1px', fontSize: { xs: '0.65rem', sm: '0.7rem' } }}>
-                    Pending Approval
+                    {isFieldInspector ? 'Request Status' : 'Pending Approval'}
                   </Typography>
                 </Box>
               </Card>

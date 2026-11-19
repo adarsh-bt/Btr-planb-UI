@@ -54,7 +54,8 @@ const CROP_GROUPS = [
   { id: 18, name: 'Pulses' },
   { id: 21, name: 'Tubers' },
   { id: 22, name: 'Vegetables' },
-  { id: 11, name: 'Spices and condiments' }
+  { id: 11, name: 'Condiments' },
+  { id: 19, name: 'Spices' }
 ];
 
 const ALL_CROP_GROUPS = -1;

@@ -192,6 +192,7 @@ const Form5 = () => {
         if (res.ok) {
           data = await res.json();
         }
+        console
       } catch (e1) {
         console.warn('Attempt 1 to fetch zone-lb failed:', e1);
       }
@@ -495,8 +496,8 @@ const Form5 = () => {
     const isFilteredCrop = selectedCrop && selectedCrop !== 'ALL';
     const targetRows = isFilteredCrop
       ? tableData.filter(
-          row => (row.crop || '').trim().toLowerCase() === selectedCrop.trim().toLowerCase()
-        )
+        row => (row.crop || '').trim().toLowerCase() === selectedCrop.trim().toLowerCase()
+      )
       : tableData;
 
     if (tableData.length === 0) {
@@ -533,7 +534,7 @@ const Form5 = () => {
   // Cards configuration with actual/filtered data and status filter keys
   const cards = [
     {
-      title: 'ALLOWTED CCE',
+      title: 'Allotted CCE',
       statusKey: 'ALL',
       count: displayStats.totalCCECrops,
       icon: Hub,
@@ -721,7 +722,7 @@ const Form5 = () => {
             {cards.map((card, index) => {
               const isSelected = selectedStatus === card.statusKey;
               return (
-                <Grid item xs={12} sm={2} md={3} key={index}>
+                <Grid item xs={12} sm={2} md={2} key={index}>
                   <Paper
                     elevation={isSelected ? 6 : 2}
                     onClick={() => handleCardClick(card.statusKey)}

@@ -50,7 +50,7 @@ import api from 'api/api';
 function AdminsZonelistUI() {
   const theme = useTheme();
   const BASE_URL = mainapi.BASE_URL;
-  
+
   const [zoneData, setZoneData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -58,7 +58,7 @@ function AdminsZonelistUI() {
   const [selectedTaluk, setSelectedTaluk] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAssignedOnly, setShowAssignedOnly] = useState(false);
-  
+
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedZone, setSelectedZone] = useState(null);
   const navigate = useNavigate();
@@ -88,75 +88,75 @@ function AdminsZonelistUI() {
     if (routes[menuItem]) {
       navigate(routes[menuItem]);
     }
-    
+
     handleCloseDialog();
   };
 
   const role = authservice.getrole();
   const currentUser = authservice.getusername(); // Assuming you have a method to get current user
 
-useEffect(() => {
+  useEffect(() => {
 
-  const fetchZones = async () => {
-    try {
+    const fetchZones = async () => {
+      try {
 
-      const response = await api.get(
-        `/user-access/zones/zone_lists`
-      );
-
-      const result = response.data;
-
-      console.log("Fetched zones:", result);
-
-      // ✅ Business case handling
-      if (result?.response === "No value present") {
-        setError("No zones are currently assigned to you.");
-        setZoneData([]);
-        return;
-      }
-
-      // ✅ Success
-      setZoneData(result || []);
-      setError(null);
-
-    } catch (err) {
-
-      console.error("Fetch zones error:", err);
-
-      // ❗ 401 handled globally by interceptor
-      if (err.response) {
-        setError(
-          err.response.data?.message ||
-          "Failed to fetch zones"
+        const response = await api.get(
+          `/user-access/zones/zone_lists`
         );
-      } else {
-        setError("Network error. Please check your connection.");
+
+        const result = response.data;
+
+
+
+        // ✅ Business case handling
+        if (result?.response === "No value present") {
+          setError("No zones are currently assigned to you.");
+          setZoneData([]);
+          return;
+        }
+
+        // ✅ Success
+        setZoneData(result || []);
+        setError(null);
+
+      } catch (err) {
+
+        console.error("Fetch zones error:", err);
+
+        // ❗ 401 handled globally by interceptor
+        if (err.response) {
+          setError(
+            err.response.data?.message ||
+            "Failed to fetch zones"
+          );
+        } else {
+          setError("Network error. Please check your connection.");
+        }
+
+      } finally {
+        setLoading(false);
       }
+    };
 
-    } finally {
-      setLoading(false);
-    }
-  };
+    fetchZones();
 
-  fetchZones();
-
-}, []);
+  }, []);
 
   // Filter logic
   const districts = [...new Set(zoneData.map(z => z.districtName))];
   const taluks = [...new Set(zoneData.map(z => z.talukName))];
-  
+
   const filteredZones = zoneData.filter(zone => {
     const matchesDistrict = !selectedDistrict || zone.districtName === selectedDistrict;
     const matchesTaluk = !selectedTaluk || zone.talukName === selectedTaluk;
-    const matchesSearch = !searchQuery || 
+    const matchesSearch = !searchQuery ||
       zone.zoneNameEn?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       zone.districtName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       zone.talukName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (zone.assignedUsername?.toLowerCase() || '').includes(searchQuery.toLowerCase());
-    
+
     const matchesAssignedFilter = !showAssignedOnly || zone.assignedUserId;
-    
+
     return matchesDistrict && matchesTaluk && matchesSearch && matchesAssignedFilter;
   });
 
@@ -167,13 +167,13 @@ useEffect(() => {
   // Loading state
   if (loading) {
     return (
-      <Box sx={{ 
-        display: 'flex', 
-        flexDirection: 'column', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
+      <Box sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
         minHeight: '60vh',
-        textAlign: 'center' 
+        textAlign: 'center'
       }}>
         <CircularProgress size={60} thickness={4} />
         <Typography variant="h5" sx={{ mt: 3, color: 'text.secondary' }}>
@@ -186,14 +186,14 @@ useEffect(() => {
   // Error state
   if (error) {
     return (
-      <Box sx={{ 
-        display: 'flex', 
-        flexDirection: 'column', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
+      <Box sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
         minHeight: '60vh',
         textAlign: 'center',
-        p: 3 
+        p: 3
       }}>
         <Typography variant="h4" gutterBottom color="error">
           Oops! Something went wrong.
@@ -201,9 +201,9 @@ useEffect(() => {
         <Typography variant="body1" sx={{ mb: 3, maxWidth: 500 }}>
           {error}
         </Typography>
-        <Button 
-          variant="contained" 
-          color="primary" 
+        <Button
+          variant="contained"
+          color="primary"
           onClick={() => window.location.reload()}
           size="large"
         >
@@ -215,20 +215,20 @@ useEffect(() => {
 
   return (
     <Grid container spacing={3}>
-      <Breadcrumb/>
+      <Breadcrumb />
       <Grid item xs={12}>
-        
+
         {/* Header Section */}
-        <Box sx={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
+        <Box sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'flex-start',
           mb: 4,
           flexWrap: 'wrap',
           gap: 2
         }}>
           <Box>
-            <Typography variant="h3" sx={{ 
+            <Typography variant="h3" sx={{
               mb: 1,
               fontWeight: 700,
               background: 'linear-gradient(45deg, #04255e, #1976d2)',
@@ -238,7 +238,7 @@ useEffect(() => {
             }}>
               Zone Lists
             </Typography>
-            
+
             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
               <Typography variant="body1" sx={{ color: 'text.secondary' }}>
                 Total Zones: {zoneData.length}
@@ -254,15 +254,15 @@ useEffect(() => {
         </Box>
 
         {/* Remove MainCard if it causes issues, use Card instead */}
-        <Card sx={{ 
+        <Card sx={{
           borderRadius: 3,
           boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
           border: '1px solid',
           borderColor: 'divider'
         }}>
           {/* Search and Filter Section */}
-          <Box sx={{ 
-            p: 3, 
+          <Box sx={{
+            p: 3,
             borderBottom: '1px solid',
             borderColor: 'divider',
             background: 'linear-gradient(135deg, #f8faff 0%, #f0f4ff 100%)'
@@ -304,53 +304,53 @@ useEffect(() => {
               </Grid>
 
               {/* District Filter */}
-              {role != "Taluk Level Approver" && 
-              <Grid item xs={12} md={3}>
-                <FormControl fullWidth>
-                  <InputLabel>District</InputLabel>
-                  <Select
-                    value={selectedDistrict}
-                    label="District"
-                    onChange={(e) => {
-                      setSelectedDistrict(e.target.value);
-                      setSelectedTaluk('');
-                    }}
-                    sx={{ borderRadius: 2 }}
-                  >
-                    <MenuItem value="">All Districts</MenuItem>
-                    {districts.map((d) => (
-                      <MenuItem key={d} value={d}>{d}</MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>}
+              {role != "Taluk Level Approver" &&
+                <Grid item xs={12} md={3}>
+                  <FormControl fullWidth>
+                    <InputLabel>District</InputLabel>
+                    <Select
+                      value={selectedDistrict}
+                      label="District"
+                      onChange={(e) => {
+                        setSelectedDistrict(e.target.value);
+                        setSelectedTaluk('');
+                      }}
+                      sx={{ borderRadius: 2 }}
+                    >
+                      <MenuItem value="">All Districts</MenuItem>
+                      {districts.map((d) => (
+                        <MenuItem key={d} value={d}>{d}</MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>}
 
               {/* Taluk Filter */}
-              {role != "Taluk Level Approver" && 
-              <Grid item xs={12} md={3}>
-                <FormControl fullWidth>
-                  <InputLabel>Taluk</InputLabel>
-                  <Select
-                    value={selectedTaluk}
-                    label="Taluk"
-                    onChange={(e) => setSelectedTaluk(e.target.value)}
-                    sx={{ borderRadius: 2 }}
-                  >
-                    <MenuItem value="">All Taluks</MenuItem>
-                    {taluks
-                      .filter(t => !selectedDistrict || zoneData.some(z => z.talukName === t && z.districtName === selectedDistrict))
-                      .map((t) => (
-                        <MenuItem key={t} value={t}>{t}</MenuItem>
-                      ))}
-                  </Select>
-                </FormControl>
-              </Grid>}
+              {role != "Taluk Level Approver" &&
+                <Grid item xs={12} md={3}>
+                  <FormControl fullWidth>
+                    <InputLabel>Taluk</InputLabel>
+                    <Select
+                      value={selectedTaluk}
+                      label="Taluk"
+                      onChange={(e) => setSelectedTaluk(e.target.value)}
+                      sx={{ borderRadius: 2 }}
+                    >
+                      <MenuItem value="">All Taluks</MenuItem>
+                      {taluks
+                        .filter(t => !selectedDistrict || zoneData.some(z => z.talukName === t && z.districtName === selectedDistrict))
+                        .map((t) => (
+                          <MenuItem key={t} value={t}>{t}</MenuItem>
+                        ))}
+                    </Select>
+                  </FormControl>
+                </Grid>}
             </Grid>
 
             {/* Results Count */}
-            <Box sx={{ 
-              display: 'flex', 
-              justifyContent: 'space-between', 
+            <Box sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
               alignItems: 'center',
               mt: 2,
               pt: 2,
@@ -361,8 +361,8 @@ useEffect(() => {
                 Showing {filteredZones.length} of {zoneData.length} zones
               </Typography>
               {(selectedDistrict || selectedTaluk || searchQuery || showAssignedOnly) && (
-                <Button 
-                  variant="outlined" 
+                <Button
+                  variant="outlined"
                   size="small"
                   onClick={() => {
                     setSelectedDistrict('');
@@ -381,8 +381,8 @@ useEffect(() => {
           {/* Zones Grid */}
           <Box sx={{ p: 3 }}>
             {filteredZones.length === 0 ? (
-              <Box sx={{ 
-                textAlign: 'center', 
+              <Box sx={{
+                textAlign: 'center',
                 py: 8,
                 color: 'text.secondary'
               }}>
@@ -409,9 +409,9 @@ useEffect(() => {
                     </Box>
                     <Grid container spacing={2}>
                       {assignedZones.map((zone) => (
-                        <ZoneCard 
-                          key={zone.zoneId} 
-                          zone={zone} 
+                        <ZoneCard
+                          key={zone.zoneId}
+                          zone={zone}
                           handleBoxClick={handleBoxClick}
                           isAssigned={true}
                         />
@@ -431,9 +431,9 @@ useEffect(() => {
                     </Box>
                     <Grid container spacing={2}>
                       {unassignedZones.map((zone) => (
-                        <ZoneCard 
-                          key={zone.zoneId} 
-                          zone={zone} 
+                        <ZoneCard
+                          key={zone.zoneId}
+                          zone={zone}
                           handleBoxClick={handleBoxClick}
                           isAssigned={false}
                         />
@@ -448,10 +448,10 @@ useEffect(() => {
       </Grid>
 
       {/* Dialog */}
-      <Dialog 
-        open={openDialog} 
-        onClose={handleCloseDialog} 
-        maxWidth="sm" 
+      <Dialog
+        open={openDialog}
+        onClose={handleCloseDialog}
+        maxWidth="sm"
         fullWidth
         PaperProps={{
           sx: {
@@ -492,8 +492,8 @@ useEffect(() => {
 
         <DialogContent sx={{ p: 0, backgroundColor: '#fafbff' }}>
           <Box sx={{ p: 3 }}>
-            <Typography variant="subtitle1" sx={{ 
-              mb: 3, 
+            <Typography variant="subtitle1" sx={{
+              mb: 3,
               textAlign: 'center',
               color: 'text.secondary'
             }}>
@@ -502,39 +502,39 @@ useEffect(() => {
 
             <Grid container spacing={2}>
               {[
-                { 
-                  key: 'view-zone-details', 
-                  icon: <LocationOn sx={{ fontSize: 32 }} />, 
+                {
+                  key: 'view-zone-details',
+                  icon: <LocationOn sx={{ fontSize: 32 }} />,
                   label: 'View Zone Details',
                   color: '#1a237e'
                 },
-                { 
-                  key: 'view-btr', 
-                  icon: <Map sx={{ fontSize: 32 }} />, 
+                {
+                  key: 'view-btr',
+                  icon: <Map sx={{ fontSize: 32 }} />,
                   label: 'View BTR',
                   color: '#1a237e'
                 },
-                { 
-                  key: 'view-keyplots', 
-                  icon: <Key sx={{ fontSize: 32 }} />, 
+                {
+                  key: 'view-keyplots',
+                  icon: <Key sx={{ fontSize: 32 }} />,
                   label: 'View Keyplots',
                   color: '#1a237e'
                 },
-                { 
-                  key: 'view-clusters', 
-                  icon: <AppsIcon sx={{ fontSize: 32 }} />, 
+                {
+                  key: 'view-clusters',
+                  icon: <AppsIcon sx={{ fontSize: 32 }} />,
                   label: 'View Cluster',
                   color: '#1a237e'
                 },
-                { 
-                  key: 'view-forms', 
-                  icon: <SummarizeIcon sx={{ fontSize: 32 }} />, 
+                {
+                  key: 'view-forms',
+                  icon: <SummarizeIcon sx={{ fontSize: 32 }} />,
                   label: 'View Forms',
                   color: '#1a237e'
                 },
-                { 
-                  key: 'view-work', 
-                  icon: <WorkIcon sx={{ fontSize: 32 }} />, 
+                {
+                  key: 'view-work',
+                  icon: <WorkIcon sx={{ fontSize: 32 }} />,
                   label: 'View Work Allocation',
                   color: '#1a237e'
                 }
@@ -558,13 +558,13 @@ useEffect(() => {
                       }
                     }}
                   >
-                    <Box sx={{ 
+                    <Box sx={{
                       color: item.color,
                       mb: 1.5
                     }}>
                       {item.icon}
                     </Box>
-                    <Typography variant="body2" sx={{ 
+                    <Typography variant="body2" sx={{
                       fontWeight: 600,
                       color: 'text.primary'
                     }}>
@@ -594,12 +594,12 @@ function ZoneCard({ zone, handleBoxClick, isAssigned }) {
           border: '1px solid',
           borderColor: isAssigned ? 'success.light' : 'warning.light',
           borderRadius: 3,
-          background: isAssigned 
+          background: isAssigned
             ? 'linear-gradient(135deg, #ffffff 0%, #f1f8e9 100%)'
             : 'linear-gradient(135deg, #ffffff 0%, #fff8e1 100%)',
           '&:hover': {
             transform: 'translateY(-8px)',
-            boxShadow: isAssigned 
+            boxShadow: isAssigned
               ? '0 12px 40px rgba(46, 125, 50, 0.15)'
               : '0 12px 40px rgba(237, 108, 2, 0.15)',
             borderColor: isAssigned ? 'success.main' : 'warning.main'
@@ -652,30 +652,30 @@ function ZoneCard({ zone, handleBoxClick, isAssigned }) {
               <LocationOn sx={{ fontSize: 30 }} />
             </Box>
             {isAssigned ? (
-              <CheckCircle 
-                sx={{ 
-                  position: 'absolute', 
-                  bottom: 0, 
+              <CheckCircle
+                sx={{
+                  position: 'absolute',
+                  bottom: 0,
                   right: 0,
                   fontSize: 20,
                   color: 'success.main',
                   backgroundColor: 'white',
                   borderRadius: '50%',
                   border: '2px solid white'
-                }} 
+                }}
               />
             ) : (
-              <RadioButtonUnchecked 
-                sx={{ 
-                  position: 'absolute', 
-                  bottom: 0, 
+              <RadioButtonUnchecked
+                sx={{
+                  position: 'absolute',
+                  bottom: 0,
                   right: 0,
                   fontSize: 20,
                   color: 'warning.main',
                   backgroundColor: 'white',
                   borderRadius: '50%',
                   border: '2px solid white'
-                }} 
+                }}
               />
             )}
           </Box>
@@ -693,9 +693,9 @@ function ZoneCard({ zone, handleBoxClick, isAssigned }) {
 
           {/* Assigned User Info */}
           {zone.assignedUsername ? (
-            <Box sx={{ 
-              display: 'flex', 
-              alignItems: 'center', 
+            <Box sx={{
+              display: 'flex',
+              alignItems: 'center',
               justifyContent: 'center',
               gap: 0.5,
               mb: 1,
@@ -707,9 +707,9 @@ function ZoneCard({ zone, handleBoxClick, isAssigned }) {
               </Typography>
             </Box>
           ) : (
-            <Box sx={{ 
-              display: 'flex', 
-              alignItems: 'center', 
+            <Box sx={{
+              display: 'flex',
+              alignItems: 'center',
               justifyContent: 'center',
               gap: 0.5,
               mb: 1,

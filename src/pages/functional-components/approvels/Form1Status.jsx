@@ -53,7 +53,37 @@ import api from 'api/api';
 
 function Form1Status() {
   const BASE_URL = mainapi.BASE_URL;
-  const role = authservice.getrole()?.trim();
+
+  // Role resolution
+  const rawRole = authservice.getrole();
+  const userRoles = Array.isArray(rawRole)
+    ? rawRole.map((r) => String(r).trim())
+    : rawRole
+      ? [String(rawRole).trim()]
+      : [];
+  const designation = String(authservice.getdesignation() || localStorage.getItem('des') || '').trim();
+
+  // Field Inspector role is view-only (no approve / reject privileges)
+  const isFieldInspector =
+    userRoles.some((r) => r.toLowerCase() === 'field inspector') ||
+    designation.toLowerCase() === 'field inspector';
+
+  const isApprover =
+    !isFieldInspector &&
+    (userRoles.some((r) =>
+      [
+        'Taluk Level Approver',
+        'District Level Approver',
+        'Super Admin',
+        'State Level Approver',
+        'IT Admin'
+      ].includes(r) ||
+      r.toLowerCase().includes('approver') ||
+      r.toLowerCase().includes('admin')
+    ) || (typeof authservice.hasAllowedRole === 'function' && authservice.hasAllowedRole()));
+
+  // Only authorized approvers can review/action requests; Field Inspector can only view
+  const canAction = isApprover && !isFieldInspector;
 
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -86,7 +116,7 @@ function Form1Status() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const [snackbar, setSnackbar] = useState({
-    open: false, 
+    open: false,
     message: '',
     severity: 'success'
   });
@@ -265,6 +295,14 @@ function Form1Status() {
 
   // Opens the review dialog; the decision itself is picked inside the dialog
   const handleOpenAction = (row) => {
+    if (!canAction) {
+      setSnackbar({
+        open: true,
+        message: 'Field Inspectors have view-only access and cannot review or approve requests.',
+        severity: 'warning'
+      });
+      return;
+    }
     setSelectedRequest(row);
     setActionType('APPROVED');
     setRemarks('');
@@ -285,6 +323,15 @@ function Form1Status() {
 
   const handleSubmitAction = async () => {
     if (!selectedRequest) return;
+
+    if (!canAction) {
+      setSnackbar({
+        open: true,
+        message: 'Field Inspectors have view-only access and cannot submit approval decisions.',
+        severity: 'warning'
+      });
+      return;
+    }
 
     const isApprove = actionType === 'APPROVED';
 
@@ -407,7 +454,7 @@ function Form1Status() {
     { key: 'districtName', label: 'District', sortable: true },
     { key: 'requestedAt', label: 'Requested On', sortable: true },
     { key: 'requestStatus', label: 'Status', sortable: true },
-    { key: 'action', label: 'Actions', sortable: false }
+    { key: 'action', label: canAction ? 'Actions' : 'View', sortable: false }
   ];
 
   // Small reusable block so approve and reject dialogs stay in sync
@@ -501,9 +548,20 @@ function Form1Status() {
     <Grid container spacing={3}>
       <Breadcrumb />
       <Grid item xs={12}>
-        <Typography variant="h3" sx={{ mb: 2, fontWeight: 700 }}>
-          Form 1 Edit Request Status
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2, flexWrap: 'wrap' }}>
+          <Typography variant="h3" sx={{ fontWeight: 700 }}>
+            Form 1 Edit Request Status
+          </Typography>
+          {isFieldInspector && (
+            <Chip
+              label="View Only (Field Inspector)"
+              size="small"
+              color="info"
+              variant="outlined"
+              sx={{ fontWeight: 600, fontSize: '0.75rem', bgcolor: 'rgba(2, 136, 209, 0.08)' }}
+            />
+          )}
+        </Box>
 
         <Card sx={{ p: 1, borderRadius: 3, boxShadow: '0 8px 32px rgba(0,0,0,0.08)' }}>
           {/* Error */}
@@ -743,18 +801,20 @@ function Form1Status() {
                                 </IconButton>
                               </Tooltip>
 
-                              <Tooltip title={isPending ? 'Review Request' : 'Already actioned'}>
-                                <span>
-                                  <IconButton
-                                    size="small"
-                                    color="success"
-                                    disabled={!isPending}
-                                    onClick={() => handleOpenAction(row)}
-                                  >
-                                    <CheckCircle fontSize="small" />
-                                  </IconButton>
-                                </span>
-                              </Tooltip>
+                              {canAction && (
+                                <Tooltip title={isPending ? 'Review Request' : 'Already actioned'}>
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      color="success"
+                                      disabled={!isPending}
+                                      onClick={() => handleOpenAction(row)}
+                                    >
+                                      <CheckCircle fontSize="small" />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              )}
                             </Box>
                           </TableCell>
                         </TableRow>

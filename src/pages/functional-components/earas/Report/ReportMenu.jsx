@@ -108,7 +108,7 @@ function ReportMenu({ onReportNavigation, officeInfo }) {
     },
     {
       title: 'Cluster Enumeration',
-      subtitle: 'Progress Report',
+      subtitle: 'Form 1',
       to: '/FormReport/Kerala',
       onClick: handleFormReportClick,
       icon: DescriptionIcon,
@@ -116,8 +116,8 @@ function ReportMenu({ onReportNavigation, officeInfo }) {
       glowColor: 'rgba(190, 18, 60, 0.35)'
     },
     {
-      title: 'CCE Progress Report',
-      subtitle: 'CCE Form',
+      title: 'CCE Progress',
+      subtitle: 'Crop cutting experiment',
       to: '/schemes/earas/cce/KeralaForm5ReportList',
       onClick: handleForm5Click,
       icon: DescriptionIcon,
@@ -126,7 +126,7 @@ function ReportMenu({ onReportNavigation, officeInfo }) {
     },
     {
       title: 'Form 3A',
-      subtitle: 'CCE Form',
+      subtitle: 'Seasonal crops',
       to: '/schemes/earas/Report/Form3A/KeralaForm3A',
       onClick: handleForm3AClick,
       icon: DescriptionIcon,
@@ -135,7 +135,7 @@ function ReportMenu({ onReportNavigation, officeInfo }) {
     },
     {
       title: 'Form 3B',
-      subtitle: 'CCE Form',
+      subtitle: 'Annual & perennial',
       to: '/schemes/earas/Report/Form3B/KeralaForm3B',
       onClick: handleForm3BClick,
       icon: DescriptionIcon,
@@ -144,7 +144,7 @@ function ReportMenu({ onReportNavigation, officeInfo }) {
     },
     {
       title: 'Form 2',
-      subtitle: 'CCE Form',
+      subtitle: 'Land utilization',
       to: '/schemes/earas/cce/KeralaForm2',
       onClick: handleForm2Click,
       icon: DescriptionIcon,
