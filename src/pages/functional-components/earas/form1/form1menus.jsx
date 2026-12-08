@@ -1277,11 +1277,11 @@ function Form1_menus() {
             }
             icon={<AgricultureIcon fontSize="small" />}
           />
-          <DetailItem
+          {/* <DetailItem
             label="Location"
             value={locationValue}
             icon={<LocationOnIcon fontSize="small" />}
-          />
+          /> */}
           <DetailItem label="Address" value={keyplotData?.address} />
         </Grid>
       </Stack>

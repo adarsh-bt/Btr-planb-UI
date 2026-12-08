@@ -30,6 +30,17 @@ import logo from '../../../../assets/images/logo/des-print-logo.png';
 
 // Define all possible cluster labels
 const ALL_CLUSTER_LABELS = ['K', 'S1', 'S2', 'S3', 'S4', 'E1', 'E2', 'E3', 'E4', 'N1', 'N2', 'N3', 'N4', 'W1', 'W2', 'W3', 'W4'];
+
+// Helper function to format value - show "--" if null/undefined/0
+const formatValue = (value) => {
+  if (value === null || value === undefined) return '--';
+  if (typeof value === 'number') {
+    if (value === 0) return '--';
+    return value.toFixed(2);
+  }
+  if (value === '' || value === '0' || value === '0.00') return '--';
+  return value;
+};
 // Styled components for Excel-like appearance
 const ExcelTableContainer = styled(TableContainer)({
   border: '2px solid #000',
