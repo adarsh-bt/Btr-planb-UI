@@ -44,6 +44,12 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import axios from 'axios';
 import AuthService from 'pages/authentication/services/authservice';
 import mainapi from 'api/mainapi';
+import {
+  useReportJurisdiction,
+  matchesAssignedDistrict,
+  matchesAssignedTaluk,
+  normalizeJurisdictionName
+} from '../reportJurisdiction';
 /* ─────────────────────────── api ─────────────────────────── */
 
 const WA_BASE = `${mainapi.BTR_API}/btr-service`;
@@ -1022,11 +1028,55 @@ function ZoneWorkAllocationReport() {
   const districtName = decodeURIComponent(rawDistrictName || '');
   const talukName = decodeURIComponent(rawTalukName || '');
 
-  const jurisdiction = useMemo(() => getUserJurisdiction(), []);
+  const { jurisdiction: baseJurisdiction, ready: jurisdictionReady } = useReportJurisdiction(location.state);
+  const jurisdiction = useMemo(
+    () => ({
+      ...baseJurisdiction,
+      district: baseJurisdiction.districtName || '',
+      taluk: baseJurisdiction.talukName || ''
+    }),
+    [baseJurisdiction]
+  );
 
   const stateDistrictId = location.state?.districtId ?? location.state?.districtData?.id ?? null;
   const stateTalukId = location.state?.talukId ?? location.state?.talukData?.id ?? null;
   const resolvedTalukId = useRef(stateTalukId);
+
+  useEffect(() => {
+    const activeDistrictId = stateDistrictId ?? (jurisdiction.level === 'district' ? jurisdiction.districtId : null);
+    const activeTalukId = resolvedTalukId.current ?? stateTalukId ?? ((jurisdiction.level === 'taluk' || jurisdiction.level === 'field_data_collector') ? jurisdiction.talukId : null);
+    if (districtName || talukName || activeTalukId) {
+      try {
+        sessionStorage.setItem(
+          'zoneWorkAllocationState',
+          JSON.stringify({
+            districtId: activeDistrictId,
+            districtName: districtName || jurisdiction.districtName || '',
+            talukId: activeTalukId,
+            talukName: talukName || jurisdiction.talukName || '',
+            zoneId: location.state?.zoneId ?? jurisdiction.zoneId ?? null,
+            zoneName: location.state?.zoneName || jurisdiction.zoneName || ''
+          })
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [
+    districtName,
+    jurisdiction.districtId,
+    jurisdiction.districtName,
+    jurisdiction.level,
+    jurisdiction.talukId,
+    jurisdiction.talukName,
+    jurisdiction.zoneId,
+    jurisdiction.zoneName,
+    location.state?.zoneId,
+    location.state?.zoneName,
+    stateDistrictId,
+    stateTalukId,
+    talukName
+  ]);
 
   const [rows, setRows] = useState([]);
   const [summaryPlots, setSummaryPlots] = useState({ wet: 0, dry: 0, total: 0 });
@@ -1049,8 +1099,12 @@ function ZoneWorkAllocationReport() {
   // state list → taluk list once and cache the result in a ref.
   const resolveTalukId = useCallback(async () => {
     if (resolvedTalukId.current) return resolvedTalukId.current;
+    if ((jurisdiction.level === 'taluk' || jurisdiction.level === 'field_data_collector') && jurisdiction.talukId) {
+      resolvedTalukId.current = jurisdiction.talukId;
+      return resolvedTalukId.current;
+    }
 
-    let districtId = stateDistrictId;
+    let districtId = stateDistrictId || (jurisdiction.level === 'district' ? jurisdiction.districtId : null);
     if (!districtId) {
       const stateRes = await axios.get(withAgriYear(`${WA_BASE}/api/report/work-allocation-progress`), {
         headers: authHeader()
@@ -1068,7 +1122,7 @@ function ZoneWorkAllocationReport() {
     resolvedTalukId.current =
       taluks.find((t) => String(t.name).toLowerCase() === talukName.toLowerCase())?.id ?? null;
     return resolvedTalukId.current;
-  }, [stateDistrictId, districtName, talukName]);
+  }, [stateDistrictId, districtName, talukName, jurisdiction.districtId, jurisdiction.level, jurisdiction.talukId]);
 
   const fetchZoneWorkAllocation = useCallback(async () => {
     setLoading(true);
@@ -1086,7 +1140,22 @@ function ZoneWorkAllocationReport() {
       setSummaryArea(data.areaAvailableForEstimation || { wet: 0, dry: 0, total: 0 });
       setSummaryClusters(data.noOfClusters || { wet: 0, dry: 0, total: 0 });
 
-      const mapped = (Array.isArray(data.locations) ? data.locations : []).map(normalizeLocation);
+      let mapped = (Array.isArray(data.locations) ? data.locations : []).map(normalizeLocation);
+      if (
+        jurisdiction.level === 'field_data_collector' &&
+        (jurisdiction.zoneId != null || jurisdiction.zoneName)
+      ) {
+        const targetZoneId = jurisdiction.zoneId != null ? String(jurisdiction.zoneId).trim() : '';
+        const targetZoneName = normalizeJurisdictionName(jurisdiction.zoneName);
+        const zoneMatched = mapped.filter(
+          (item) =>
+            (targetZoneId && String(item.id ?? '').trim() === targetZoneId) ||
+            (targetZoneName && normalizeJurisdictionName(item.name) === targetZoneName)
+        );
+        if (zoneMatched.length > 0) {
+          mapped = zoneMatched;
+        }
+      }
       // Keep blocks — and zones inside each block — contiguous so the merged
       // Block / Zone cells and the zone subtotal rows render correctly.
       mapped.sort(
@@ -1102,11 +1171,79 @@ function ZoneWorkAllocationReport() {
     } finally {
       setLoading(false);
     }
-  }, [talukName, resolveTalukId]);
+  }, [talukName, resolveTalukId, jurisdiction.level, jurisdiction.zoneId, jurisdiction.zoneName]);
 
   useEffect(() => {
+    if (!jurisdictionReady) return;
+
+    if (
+      (jurisdiction.level === 'taluk' || jurisdiction.level === 'field_data_collector') &&
+      (jurisdiction.talukId || jurisdiction.talukName) &&
+      !matchesAssignedTaluk({ id: stateTalukId, name: talukName }, jurisdiction)
+    ) {
+      navigate(
+        `/report/kerala_work_allocation_report/zone/${encodeURIComponent(
+          (jurisdiction.districtName || districtName || 'district').toLowerCase()
+        )}/${encodeURIComponent((jurisdiction.talukName || talukName).toLowerCase())}`,
+        {
+          replace: true,
+          state: {
+            officeType: jurisdiction.officeType,
+            viewLevel: jurisdiction.level === 'field_data_collector' ? 'cluster' : 'taluk',
+            districtId: jurisdiction.districtId,
+            districtName: jurisdiction.districtName,
+            talukId: jurisdiction.talukId,
+            talukName: jurisdiction.talukName,
+            zoneId: jurisdiction.zoneId,
+            zoneName: jurisdiction.zoneName,
+            isDirectAccess: true
+          }
+        }
+      );
+      return;
+    }
+
+    if (
+      jurisdiction.level === 'district' &&
+      (stateDistrictId || districtName) &&
+      !matchesAssignedDistrict({ id: stateDistrictId, name: districtName }, jurisdiction)
+    ) {
+      navigate(
+        `/report/kerala_work_allocation_report/taluk/${encodeURIComponent(
+          (jurisdiction.districtName || 'district').toLowerCase()
+        )}`,
+        {
+          replace: true,
+          state: {
+            officeType: 'DISTRICT',
+            viewLevel: 'district',
+            districtId: jurisdiction.districtId,
+            districtName: jurisdiction.districtName,
+            isDirectAccess: true
+          }
+        }
+      );
+      return;
+    }
+
     fetchZoneWorkAllocation();
-  }, [fetchZoneWorkAllocation]);
+  }, [
+    districtName,
+    fetchZoneWorkAllocation,
+    jurisdiction.districtId,
+    jurisdiction.districtName,
+    jurisdiction.level,
+    jurisdiction.officeType,
+    jurisdiction.talukId,
+    jurisdiction.talukName,
+    jurisdiction.zoneId,
+    jurisdiction.zoneName,
+    jurisdictionReady,
+    navigate,
+    stateDistrictId,
+    stateTalukId,
+    talukName
+  ]);
 
   const filteredData = useMemo(() => {
     const q = searchTerm.toLowerCase();
@@ -1244,13 +1381,18 @@ function ZoneWorkAllocationReport() {
           spacing={1.5}
         >
           <Stack direction="row" spacing={1.2} alignItems="center">
-            {jurisdiction.level !== 'taluk' && (
+            {jurisdiction.level !== 'taluk' && jurisdiction.level !== 'field_data_collector' && (
               <IconButton
                 size="small"
                 aria-label={`Back to ${districtName} taluks`}
                 onClick={() =>
                   navigate(`/report/kerala_work_allocation_report/taluk/${encodeURIComponent(districtName)}`, {
-                    state: { districtId: stateDistrictId, districtName }
+                    state: {
+                      officeType: jurisdiction.officeType,
+                      districtId: stateDistrictId,
+                      districtName,
+                      isDirectAccess: jurisdiction.level === 'district'
+                    }
                   })
                 }
                 sx={{

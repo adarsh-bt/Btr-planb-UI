@@ -56,6 +56,7 @@ import axios from 'axios';
 import AuthService from 'pages/authentication/services/authservice';
 import mainapi from 'api/mainapi';
 import Breadcrumb from 'routes/Breadcrumb';
+import { useReportJurisdiction } from '../reportJurisdiction';
 
 /* ─────────────────────────── API ─────────────────────────── */
 
@@ -1617,11 +1618,19 @@ function KeralaWorkAllocationReport() {
   const latestRequestRef =
     useRef(0);
 
-  const jurisdiction =
-    useMemo(
-      () => getUserJurisdiction(),
-      []
-    );
+  const {
+    jurisdiction: baseJurisdiction,
+    ready: jurisdictionReady
+  } = useReportJurisdiction();
+
+  const jurisdiction = useMemo(
+    () => ({
+      ...baseJurisdiction,
+      district: baseJurisdiction.districtName || '',
+      taluk: baseJurisdiction.talukName || ''
+    }),
+    [baseJurisdiction]
+  );
 
   const [rows, setRows] =
     useState([]);
@@ -1757,34 +1766,93 @@ function KeralaWorkAllocationReport() {
     }, []);
 
   /*
-   * Taluk-level users do not use this statewide view.
-   * Preserve the original direct redirect behaviour.
+   * Role-based routing matching the rest of the project:
+   * - FIELD_DATA_COLLECTOR -> direct to assigned Zone report (filtered to zone)
+   * - TALUK -> direct to assigned Taluk's Zone report
+   * - DISTRICT -> direct to assigned District's Taluk report
+   * - DIRECTORATE -> stays on Kerala State report
    */
   useEffect(() => {
-    if (
-      jurisdiction.level ===
-      'taluk'
-    ) {
+    if (!jurisdictionReady) return;
+
+    if (jurisdiction.level === 'field_data_collector') {
       navigate(
         `/report/kerala_work_allocation_report/zone/${encodeURIComponent(
-          jurisdiction.district
+          (jurisdiction.districtName || 'district').toLowerCase()
         )}/${encodeURIComponent(
-          jurisdiction.taluk
+          (jurisdiction.talukName || 'taluk').toLowerCase()
         )}`,
         {
-          replace: true
+          replace: true,
+          state: {
+            officeType: 'FIELD_DATA_COLLECTOR',
+            viewLevel: 'cluster',
+            zoneId: jurisdiction.zoneId || AuthService.getzone(),
+            zoneName: jurisdiction.zoneName || '',
+            talukId: jurisdiction.talukId,
+            talukName: jurisdiction.talukName || '',
+            districtId: jurisdiction.districtId || localStorage.getItem('dis') || null,
+            districtName: jurisdiction.districtName || '',
+            isDirectAccess: true
+          }
         }
       );
+      return;
+    }
 
+    if (jurisdiction.level === 'taluk') {
+      navigate(
+        `/report/kerala_work_allocation_report/zone/${encodeURIComponent(
+          (jurisdiction.districtName || 'district').toLowerCase()
+        )}/${encodeURIComponent(
+          (jurisdiction.talukName || 'taluk').toLowerCase()
+        )}`,
+        {
+          replace: true,
+          state: {
+            officeType: 'TALUK',
+            viewLevel: 'taluk',
+            talukId: jurisdiction.talukId,
+            talukName: jurisdiction.talukName || '',
+            districtId: jurisdiction.districtId || localStorage.getItem('dis') || null,
+            districtName: jurisdiction.districtName || '',
+            isDirectAccess: true
+          }
+        }
+      );
+      return;
+    }
+
+    if (jurisdiction.level === 'district') {
+      navigate(
+        `/report/kerala_work_allocation_report/taluk/${encodeURIComponent(
+          (jurisdiction.districtName || 'district').toLowerCase()
+        )}`,
+        {
+          replace: true,
+          state: {
+            officeType: 'DISTRICT',
+            viewLevel: 'district',
+            districtId: jurisdiction.districtId || localStorage.getItem('dis') || null,
+            districtName: jurisdiction.districtName || '',
+            isDirectAccess: true
+          }
+        }
+      );
       return;
     }
 
     fetchStateWorkAllocation();
   }, [
     fetchStateWorkAllocation,
-    jurisdiction.district,
+    jurisdiction.districtId,
+    jurisdiction.districtName,
     jurisdiction.level,
-    jurisdiction.taluk,
+    jurisdiction.talukId,
+    jurisdiction.talukName,
+    jurisdiction.zoneId,
+    jurisdiction.zoneName,
+    jurisdictionReady,
     navigate
   ]);
 
@@ -1990,6 +2058,7 @@ function KeralaWorkAllocationReport() {
         )}`,
         {
           state: {
+            officeType: jurisdiction.officeType,
             districtId:
               row.id,
             districtName:

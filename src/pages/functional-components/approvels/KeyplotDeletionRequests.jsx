@@ -725,9 +725,11 @@ function KeyplotDeletionRequests() {
   };
 
   const handleConfirmReject = async () => {
-    if (!targetRejectRequest?.requestId) return;
+    const requestId = targetRejectRequest?.requestId;
+    if (!requestId || rejectSubmitting) return;
 
-    if (!rejectRemarks.trim()) {
+    const trimmedRemark = rejectRemarks.trim();
+    if (!trimmedRemark) {
       setSnackbar({
         open: true,
         message: 'A rejection reason is required.',
@@ -742,77 +744,54 @@ function KeyplotDeletionRequests() {
       const token = localStorage.getItem('token');
       const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
-      let responseMsg = '';
-
-      try {
-        const rejectResponse = await api.post(
-          `/btr-service/admin-manage/${targetRejectRequest.requestId}/reject`,
-          {
+      // Endpoint: POST /btr-service/admin-manage/{requestId}/reject?adminId=...&adminRemark=...
+      const rejectResponse = await api.post(
+        `/btr-service/admin-manage/${requestId}/reject`,
+        null,
+        {
+          params: {
             adminId: approverId,
-            adminRemark: rejectRemarks.trim()
+            adminRemark: trimmedRemark
           },
-          {
-            headers: {
-              ...authHeader,
-              'Content-Type': 'application/json'
-            }
+          headers: {
+            ...authHeader
           }
-        );
-        responseMsg = rejectResponse.data?.message;
-      } catch (rejErr) {
-        if (rejErr?.response?.status === 404) {
-          const fallbackResponse = await api.post(
-            `/user-access/zones/zone_keyplot_deletion_action`,
-            {
-              requestId: targetRejectRequest.requestId,
-              requestNumber: targetRejectRequest.requestNumber,
-              keyplotId: targetRejectRequest.keyplotId,
-              btrId: targetRejectRequest.btrId,
-              clusterId: getClusterId(targetRejectRequest, impactPreview),
-              status: 'REJECTED',
-              remarks: rejectRemarks.trim(),
-              approvedRemark: rejectRemarks.trim(),
-              actionBy: approverId,
-              approvedBy: approverId
-            },
-            {
-              headers: {
-                ...authHeader,
-                'Content-Type': 'application/json'
-              }
-            }
-          );
-          responseMsg = fallbackResponse.data?.message;
-        } else {
-          throw rejErr;
         }
-      }
+      );
 
-      handleCloseRejectDialog();
+      const responseMsg =
+        typeof rejectResponse.data === 'string'
+          ? rejectResponse.data
+          : rejectResponse.data?.message;
+
+      setRejectDialog(false);
+      setTargetRejectRequest(null);
+      setRejectRemarks('');
 
       setSnackbar({
         open: true,
-        message: responseMsg || 'Keyplot deletion request rejected successfully.',
+        message: responseMsg || 'KeyPlot deletion request rejected successfully',
         severity: 'success'
       });
 
-      await fetchDeletionRequests();
-
-      if (selectedRequest && selectedRequest.requestId === targetRejectRequest.requestId) {
+      if (selectedRequest && selectedRequest.requestId === requestId) {
         setSelectedRequest((prev) =>
           prev
             ? {
-                ...prev,
-                status: 'REJECTED',
-                reviewedBy: approverId,
-                adminRemark: rejectRemarks.trim()
-              }
+              ...prev,
+              status: 'REJECTED',
+              reviewedBy: approverId,
+              adminRemark: trimmedRemark
+            }
             : null
         );
       }
+
+      await fetchDeletionRequests();
     } catch (err) {
       console.error('Rejection failed:', err);
       const errMsg =
+        (typeof err?.response?.data === 'string' && err.response.data.trim()) ||
         err?.response?.data?.message ||
         err?.message ||
         'Failed to reject deletion request';
@@ -1654,9 +1633,7 @@ function KeyplotDeletionRequests() {
                     <Typography variant="body1" fontWeight={600}>
                       {selectedRequest.zoneName || '—'}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Zone ID: {selectedRequest.zoneId ?? '—'}
-                    </Typography>
+
                   </Grid>
                   <Grid item xs={12} sm={4}>
                     <Typography variant="caption" color="text.secondary" display="block">
@@ -1665,9 +1642,7 @@ function KeyplotDeletionRequests() {
                     <Typography variant="body1" fontWeight={600}>
                       {selectedRequest.talukName || '—'}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Taluk ID: {selectedRequest.talukId ?? '—'}
-                    </Typography>
+
                   </Grid>
                   <Grid item xs={12} sm={4}>
                     <Typography variant="caption" color="text.secondary" display="block">
@@ -1676,9 +1651,7 @@ function KeyplotDeletionRequests() {
                     <Typography variant="body1" fontWeight={600}>
                       {selectedRequest.districtName || '—'}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      District ID: {selectedRequest.districtId ?? '—'}
-                    </Typography>
+
                   </Grid>
                 </Grid>
               </Card>
@@ -1698,15 +1671,6 @@ function KeyplotDeletionRequests() {
                     </Typography>
                     <Typography variant="body1" fontWeight={600} color="#05307a">
                       {selectedRequest.requestNumber || '—'}
-                    </Typography>
-                  </Grid>
-
-                  <Grid item xs={6} sm={4}>
-                    <Typography variant="caption" color="text.secondary" display="block">
-                      BTR ID
-                    </Typography>
-                    <Typography variant="body1" fontWeight={600}>
-                      {selectedRequest.btrId ?? '—'}
                     </Typography>
                   </Grid>
 
@@ -2483,9 +2447,7 @@ function KeyplotDeletionRequests() {
                       <Typography variant="body1" fontWeight={600}>
                         {displayName(selectedRequest.requestedByName, selectedRequest.requestedBy)}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ wordBreak: 'break-all' }}>
-                        User ID: {selectedRequest.requestedBy || '—'}
-                      </Typography>
+
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <Typography variant="caption" color="text.secondary" display="block">
@@ -2735,8 +2697,8 @@ function KeyplotDeletionRequests() {
                   {targetRequest?.clusterNumber != null
                     ? `Cluster #${targetRequest.clusterNumber}`
                     : targetRequest?.impactSnapshot?.clusterNumber != null
-                    ? `Cluster #${targetRequest.impactSnapshot.clusterNumber}`
-                    : 'No Associated Cluster'}
+                      ? `Cluster #${targetRequest.impactSnapshot.clusterNumber}`
+                      : 'No Associated Cluster'}
                 </Typography>
               </Grid>
 

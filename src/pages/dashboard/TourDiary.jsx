@@ -244,11 +244,7 @@ const TourDiary = () => {
         return `Zone ${zoneId}`;
     };
 
-    // Returns true if the given half has already been submitted and should be locked
-    // const isHalfLocked = (isFirstHalf) => {
-    //     if (!submissionView) return false;
-    //     return isFirstHalf ? !!submissionView.firstHalfSubmitted : !!submissionView.secondHalfSubmitted;
-    // };
+
     const isHalfLocked = (isFirstHalf) => {
 
         if (!submissionView) return false;

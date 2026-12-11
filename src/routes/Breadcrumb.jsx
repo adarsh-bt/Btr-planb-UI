@@ -19,6 +19,8 @@ const FORM3A_SESSION_KEY = 'form3AState';
 const TALUK_FORM3B_SESSION_KEY = 'talukForm3BState';
 const ZONE_FORM3B_SESSION_KEY = 'zoneForm3BState';
 const FORM3B_SESSION_KEY = 'form3BState';
+const TALUK_WA_SESSION_KEY = 'talukWorkAllocationState';
+const ZONE_WA_SESSION_KEY = 'zoneWorkAllocationState';
 
 // Styled Chip for Breadcrumb
 const StyledBreadcrumb = styled(Chip)(({ theme, isLast }) => {
@@ -178,8 +180,66 @@ const Breadcrumb = () => {
       location.pathname.toLowerCase().includes('form3b') ||
       location.pathname.toLowerCase().includes('form_3b');
     const isFormReport = (location.pathname.toLowerCase().includes('form_report') || location.pathname.toLowerCase().includes('formreport')) && !isForm5Report && !isForm2Report && !isForm3AReport && !isForm3BReport;
+    const isWorkAllocationReport = location.pathname.toLowerCase().includes('kerala_work_allocation_report');
 
-    if (isClusterReport) {
+    if (isWorkAllocationReport) {
+      const talukWaSession = getSavedSessionState(TALUK_WA_SESSION_KEY);
+      const zoneWaSession = getSavedSessionState(ZONE_WA_SESSION_KEY);
+
+      const isStateLevel = location.pathname.toLowerCase() === '/report/kerala_work_allocation_report';
+      const isTalukLevel = location.pathname.toLowerCase().includes('/kerala_work_allocation_report/taluk');
+      const isZoneLevel = location.pathname.toLowerCase().includes('/kerala_work_allocation_report/zone');
+
+      const waDistrictId = location.state?.districtId || zoneWaSession.districtId || talukWaSession.districtId || officeInfo.districtOfficeId || officeInfo.districtId || null;
+      const waDistrictName = location.state?.districtName || zoneWaSession.districtName || talukWaSession.districtName || (params.districtName ? decodeURIComponent(params.districtName) : '') || officeInfo.districtName || '';
+      const waTalukName = location.state?.talukName || zoneWaSession.talukName || (params.talukName ? decodeURIComponent(params.talukName) : '') || officeInfo.talukName || '';
+      const waZoneName = location.state?.zoneName || zoneWaSession.zoneName || officeInfo.zoneName || '';
+
+      if (officeType === 'DIRECTORATE' && !isStateLevel) {
+        items.push({
+          label: 'State',
+          path: '/report/kerala_work_allocation_report',
+          state: { officeType: 'DIRECTORATE', viewLevel: 'state' },
+        });
+      } else if (officeType === 'DIRECTORATE' && isStateLevel) {
+        items.push({
+          label: 'State',
+          path: null,
+        });
+      }
+
+      if (isTalukLevel || isZoneLevel) {
+        if (officeType === 'DIRECTORATE' || officeType === 'DISTRICT') {
+          const districtLabel = waDistrictName ? `District: ${formatLabel(waDistrictName)}` : 'District';
+          const distSlug = encodeURIComponent((waDistrictName || 'district').toLowerCase());
+          items.push({
+            label: districtLabel,
+            path: isTalukLevel ? null : `/report/kerala_work_allocation_report/taluk/${distSlug}`,
+            state: {
+              officeType,
+              districtId: waDistrictId,
+              districtName: waDistrictName,
+              isDirectAccess: officeType === 'DISTRICT',
+              ...(talukWaSession || {}),
+            },
+          });
+        }
+      }
+
+      if (isZoneLevel) {
+        if (officeType === 'FIELD_DATA_COLLECTOR') {
+          items.push({
+            label: waZoneName ? `Zone: ${formatLabel(waZoneName)}` : (waTalukName ? `Taluk: ${formatLabel(waTalukName)}` : 'Zone'),
+            path: null,
+          });
+        } else {
+          items.push({
+            label: waTalukName ? `Taluk: ${formatLabel(waTalukName)}` : 'Taluk',
+            path: null,
+          });
+        }
+      }
+    } else if (isClusterReport) {
       const isStateLevel = location.pathname === '/Report/kerala_cluster_report' || location.pathname === '/kerala_cluster_report';
       const isDistrictLevel = location.pathname.includes('/district/') || location.pathname.includes('/taluk_cluster_report/direct');
       const isTalukLevel = location.pathname.includes('/zone_cluster_report') && !location.pathname.includes('/clusters');

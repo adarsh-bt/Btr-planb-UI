@@ -249,7 +249,7 @@ const tourDiaryService = {
       }
 
       // Network errors or other issues
-      console.error("Submit error:", err);
+
       return "An error occurred while submitting. Please try again.";
     }
   },
@@ -371,7 +371,7 @@ const tourDiaryService = {
 
         }
       );
-      console.log("dta ", response.data)
+
       return response.data;
 
     } catch (err) {

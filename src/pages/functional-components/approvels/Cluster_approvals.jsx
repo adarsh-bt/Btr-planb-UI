@@ -383,7 +383,7 @@ function ClusterApprovals() {
       <Grid item xs={12}>
         <Typography variant="h3" sx={{ mb: 2, fontWeight: 700 }}>
           Cluster Approval Requests
-          Cluster Approval Requests
+
         </Typography>
 
         <Card sx={{ p: 1, borderRadius: 3, boxShadow: '0 8px 32px rgba(0,0,0,0.08)' }}>

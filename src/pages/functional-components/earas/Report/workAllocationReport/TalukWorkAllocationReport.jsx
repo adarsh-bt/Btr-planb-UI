@@ -55,6 +55,10 @@ import axios from 'axios';
 import AuthService from 'pages/authentication/services/authservice';
 import mainapi from 'api/mainapi';
 import Breadcrumb from 'routes/Breadcrumb';
+import {
+  useReportJurisdiction,
+  matchesAssignedDistrict
+} from '../reportJurisdiction';
 
 /* ─────────────────────────── API ─────────────────────────── */
 
@@ -1382,8 +1386,8 @@ function downloadWorkAllocationXls({
                     ];
 
                   return `<Cell${style
-                      ? ` ss:StyleID="${style}"`
-                      : ''
+                    ? ` ss:StyleID="${style}"`
+                    : ''
                     }><Data ss:Type="Number">${cellValue(
                       row,
                       column
@@ -1443,8 +1447,8 @@ function downloadWorkAllocationXls({
                     );
 
                 return `<Cell${style
-                    ? ` ss:StyleID="${style}"`
-                    : ''
+                  ? ` ss:StyleID="${style}"`
+                  : ''
                   }><Data ss:Type="Number">${value}</Data></Cell>`;
               }
             )
@@ -1627,11 +1631,37 @@ function TalukWorkAllocationReport() {
   const resolvedDistrictId =
     useRef(stateDistrictId);
 
-  const jurisdiction =
-    useMemo(
-      () => getUserJurisdiction(),
-      []
-    );
+  const {
+    jurisdiction: baseJurisdiction,
+    ready: jurisdictionReady
+  } = useReportJurisdiction(location.state);
+
+  const jurisdiction = useMemo(
+    () => ({
+      ...baseJurisdiction,
+      district: baseJurisdiction.districtName || '',
+      taluk: baseJurisdiction.talukName || ''
+    }),
+    [baseJurisdiction]
+  );
+
+  useEffect(() => {
+    const activeDistrictId = resolvedDistrictId.current || stateDistrictId || (jurisdiction.level === 'district' ? jurisdiction.districtId : null);
+    const activeDistrictName = districtName || jurisdiction.districtName || '';
+    if (activeDistrictId || activeDistrictName) {
+      try {
+        sessionStorage.setItem(
+          'talukWorkAllocationState',
+          JSON.stringify({
+            districtId: activeDistrictId,
+            districtName: activeDistrictName
+          })
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [districtName, jurisdiction.districtId, jurisdiction.districtName, jurisdiction.level, stateDistrictId]);
 
   const [rows, setRows] =
     useState([]);
@@ -1682,6 +1712,11 @@ function TalukWorkAllocationReport() {
         return resolvedDistrictId.current;
       }
 
+      if (jurisdiction.level === 'district' && jurisdiction.districtId != null) {
+        resolvedDistrictId.current = jurisdiction.districtId;
+        return resolvedDistrictId.current;
+      }
+
       const response =
         await axios.get(
           withAgriYear(
@@ -1711,7 +1746,7 @@ function TalukWorkAllocationReport() {
         )?.id ?? null;
 
       return resolvedDistrictId.current;
-    }, [districtName]);
+    }, [districtName, jurisdiction.districtId, jurisdiction.level]);
 
   const fetchTalukWorkAllocation =
     useCallback(async () => {
@@ -1803,20 +1838,81 @@ function TalukWorkAllocationReport() {
       }
     }, [districtName, resolveDistrictId]);
 
-  /* Taluk-level users only use their assigned Zone page. */
+  /* Taluk-level and Field Data Collector users only use their assigned Zone page.
+     District-level users are restricted to their assigned District's Taluk page. */
   useEffect(() => {
-    if (
-      jurisdiction.level ===
-      'taluk'
-    ) {
+    if (!jurisdictionReady) return;
+
+    if (jurisdiction.level === 'field_data_collector') {
       navigate(
         `/report/kerala_work_allocation_report/zone/${encodeURIComponent(
-          jurisdiction.district
+          (jurisdiction.districtName || districtName || 'district').toLowerCase()
         )}/${encodeURIComponent(
-          jurisdiction.taluk
+          (jurisdiction.talukName || 'taluk').toLowerCase()
         )}`,
         {
-          replace: true
+          replace: true,
+          state: {
+            officeType: 'FIELD_DATA_COLLECTOR',
+            viewLevel: 'cluster',
+            zoneId: jurisdiction.zoneId || AuthService.getzone(),
+            zoneName: jurisdiction.zoneName || '',
+            talukId: jurisdiction.talukId,
+            talukName: jurisdiction.talukName || '',
+            districtId: jurisdiction.districtId || localStorage.getItem('dis') || null,
+            districtName: jurisdiction.districtName || '',
+            isDirectAccess: true
+          }
+        }
+      );
+
+      return;
+    }
+
+    if (jurisdiction.level === 'taluk') {
+      navigate(
+        `/report/kerala_work_allocation_report/zone/${encodeURIComponent(
+          (jurisdiction.districtName || districtName || 'district').toLowerCase()
+        )}/${encodeURIComponent(
+          (jurisdiction.talukName || 'taluk').toLowerCase()
+        )}`,
+        {
+          replace: true,
+          state: {
+            officeType: 'TALUK',
+            viewLevel: 'taluk',
+            talukId: jurisdiction.talukId,
+            talukName: jurisdiction.talukName || '',
+            districtId: jurisdiction.districtId || localStorage.getItem('dis') || null,
+            districtName: jurisdiction.districtName || '',
+            isDirectAccess: true
+          }
+        }
+      );
+
+      return;
+    }
+
+    if (
+      jurisdiction.level === 'district' &&
+      !matchesAssignedDistrict(
+        { id: stateDistrictId, name: districtName },
+        jurisdiction
+      )
+    ) {
+      navigate(
+        `/report/kerala_work_allocation_report/taluk/${encodeURIComponent(
+          (jurisdiction.districtName || 'district').toLowerCase()
+        )}`,
+        {
+          replace: true,
+          state: {
+            officeType: 'DISTRICT',
+            viewLevel: 'district',
+            districtId: jurisdiction.districtId || localStorage.getItem('dis') || null,
+            districtName: jurisdiction.districtName || '',
+            isDirectAccess: true
+          }
         }
       );
 
@@ -1825,11 +1921,18 @@ function TalukWorkAllocationReport() {
 
     fetchTalukWorkAllocation();
   }, [
+    districtName,
     fetchTalukWorkAllocation,
-    jurisdiction.district,
+    jurisdiction.districtId,
+    jurisdiction.districtName,
     jurisdiction.level,
-    jurisdiction.taluk,
-    navigate
+    jurisdiction.talukId,
+    jurisdiction.talukName,
+    jurisdiction.zoneId,
+    jurisdiction.zoneName,
+    jurisdictionReady,
+    navigate,
+    stateDistrictId
   ]);
 
   const filteredData =
@@ -2004,6 +2107,7 @@ function TalukWorkAllocationReport() {
         )}`,
         {
           state: {
+            officeType: jurisdiction.officeType,
             districtId:
               resolvedDistrictId.current,
             districtName,
@@ -2169,20 +2273,24 @@ function TalukWorkAllocationReport() {
             spacing={1}
             sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
-            <Button
-              variant="text"
-              size="small"
-              startIcon={<ArrowBackIcon />}
-              onClick={() =>
-                navigate('/report/kerala_work_allocation_report')
-              }
-              sx={{
-                minHeight: 38,
-                width: { xs: '100%', sm: 'auto' }
-              }}
-            >
-              State View
-            </Button>
+            {jurisdiction.level === 'directorate' && (
+              <Button
+                variant="text"
+                size="small"
+                startIcon={<ArrowBackIcon />}
+                onClick={() =>
+                  navigate('/report/kerala_work_allocation_report', {
+                    state: { officeType: 'DIRECTORATE', viewLevel: 'state' }
+                  })
+                }
+                sx={{
+                  minHeight: 38,
+                  width: { xs: '100%', sm: 'auto' }
+                }}
+              >
+                State View
+              </Button>
+            )}
 
             <Button
               variant="outlined"

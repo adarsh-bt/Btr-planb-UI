@@ -93,6 +93,7 @@ function ReportMenu({ onReportNavigation, officeInfo }) {
       title: 'Work Allocation Abstract',
       subtitle: 'Progress Report',
       to: '/report/kerala_work_allocation_report',
+      onClick: handleWorkAllocationReportClick,
       icon: AssessmentIcon,
       gradient: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)',
       glowColor: 'rgba(30, 60, 114, 0.35)'
