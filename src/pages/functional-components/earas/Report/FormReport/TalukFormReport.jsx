@@ -1551,423 +1551,437 @@ function TalukFormReport() {
 
           <Paper
             variant="outlined"
-          sx={{
-            p: { xs: 1.25, sm: 1.5 },
-            borderRadius: 2.5,
-            bgcolor: 'background.paper',
-            borderColor: theme.palette.divider
-          }}
-        >
-          {(() => {
-            const safeTotal = Math.max(Number(stats.total || 0), 0);
-            const safeCompleted = Math.max(Number(stats.completed || 0), 0);
-            const percentage = safeTotal > 0 ? Math.min((safeCompleted / safeTotal) * 100, 100) : 0;
-            const remaining = Math.max(safeTotal - safeCompleted, 0);
-
-            return (
-              <>
-                {/* Header: Title + Season + Period & Inline Progress */}
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  justifyContent="space-between"
-                  alignItems={{ xs: 'flex-start', sm: 'center' }}
-                  spacing={1}
-                  sx={{ mb: 1.25, px: 0.5 }}
-                >
-                  <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap">
-                    <Typography variant="subtitle2" sx={{ fontWeight: 750, color: 'text.primary', letterSpacing: '0.2px' }}>
-                      {displayDistrictName} Summary
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      • {getSeasonLabel(seasonId)} • {reportPeriodText} • {talukData.length} taluks
-                    </Typography>
-                  </Stack>
-
-                  <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: { sm: 220 } }}>
-                    <Typography variant="caption" sx={{ fontWeight: 650, color: 'text.secondary', whiteSpace: 'nowrap' }}>
-                      Completion: <strong style={{ color: theme.palette.success.dark }}>{percentage.toFixed(1)}%</strong>
-                      {filterType === 'range' && remaining > 0 ? ` (${remaining.toLocaleString()} left)` : ''}
-                    </Typography>
-                    <Box sx={{ width: { xs: 70, sm: 90 } }}>
-                      <LinearProgress
-                        variant="determinate"
-                        value={percentage}
-                        sx={{
-                          height: 5,
-                          borderRadius: 3,
-                          bgcolor: alpha(theme.palette.success.main, 0.12),
-                          '& .MuiLinearProgress-bar': {
-                            borderRadius: 3,
-                            bgcolor: 'success.main'
-                          }
-                        }}
-                      />
-                    </Box>
-                  </Stack>
-                </Stack>
-
-                {/* Minimalist Grid of Metric Cards */}
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: {
-                      xs: 'repeat(2, minmax(0, 1fr))',
-                      sm: 'repeat(3, minmax(0, 1fr))',
-                      lg:
-                        filterType === 'range'
-                          ? 'repeat(6, minmax(0, 1fr))'
-                          : 'repeat(5, minmax(0, 1fr))'
-                    },
-                    gap: 1,
-                    opacity: loading ? 0.7 : 1,
-                    transition: theme.transitions.create('opacity')
-                  }}
-                >
-                  <StatCard
-                    label="Total Clusters"
-                    value={stats.total}
-                    color={theme.palette.primary.main}
-                    icon={<AssessmentIcon sx={{ fontSize: 17 }} />}
-                    tooltip="Total clusters allocated for survey in the selected season"
-                  />
-
-                  {filterType === 'range' && (
-                    <StatCard
-                      label="During the Month"
-                      value={stats.currentMonthCompleted}
-                      areaValue={stats.currentMonthArea}
-                      color={theme.palette.info.main}
-                      icon={<CalendarMonthIcon sx={{ fontSize: 17 }} />}
-                      tooltip="Clusters completed during the selected end month"
-                    />
-                  )}
-
-                  <StatCard
-                    label={filterType === 'range' ? 'Up to the Month' : 'During the Month'}
-                    value={stats.completed}
-                    badge={`${percentage.toFixed(1)}%`}
-                    areaValue={stats.completedArea}
-                    color={theme.palette.success.main}
-                    icon={<CheckCircleIcon sx={{ fontSize: 17 }} />}
-                    tooltip={
-                      filterType === 'range'
-                        ? 'Cumulative clusters completed up to the selected end month'
-                        : 'Clusters completed during the selected month'
-                    }
-                  />
-
-                  <StatCard
-                    label="Ongoing"
-                    value={stats.ongoing}
-                    color={theme.palette.info.dark}
-                    icon={<PendingIcon sx={{ fontSize: 17 }} />}
-                    tooltip="Clusters currently ongoing"
-                  />
-
-                  <StatCard
-                    label="Not Started"
-                    value={stats.notStarted}
-                    color={theme.palette.text.secondary}
-                    icon={<ScheduleIcon sx={{ fontSize: 17 }} />}
-                    tooltip="Clusters not yet started"
-                  />
-
-                  <StatCard
-                    label="Under Review"
-                    value={stats.underReview}
-                    color={theme.palette.warning.dark}
-                    icon={<RateReviewIcon sx={{ fontSize: 17 }} />}
-                    tooltip="Clusters currently under review"
-                  />
-                </Box>
-              </>
-            );
-          })()}
-        </Paper>
-
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 3,
-            border: `1px solid ${theme.palette.divider}`,
-            overflow: 'hidden'
-          }}
-        >
-          {loading && <LinearProgress aria-label="Refreshing taluk data" />}
-
-          <Box sx={{ p: { xs: 2, md: 2.5 }, pb: 1.5 }}>
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              alignItems={{ xs: 'stretch', sm: 'center' }}
-              spacing={2}
-            >
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                  Taluk Progress
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {filteredData.length} taluk{filteredData.length === 1 ? '' : 's'} shown in {displayDistrictName}
-                </Typography>
-              </Box>
-
-              <Stack
-                direction={{ xs: 'column', sm: 'row' }}
-                spacing={1.25}
-                sx={{ width: { xs: '100%', sm: 'auto' } }}
-              >
-                <TextField
-                  label="Search taluks"
-                  placeholder="e.g. Neyyattinkara"
-                  size="small"
-                  value={searchTerm}
-                  onChange={(event) => {
-                    setSearchTerm(event.target.value);
-                    setPage(0);
-                  }}
-                  sx={{ width: { xs: '100%', sm: 280 } }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon fontSize="small" />
-                      </InputAdornment>
-                    ),
-                    endAdornment: searchTerm ? (
-                      <InputAdornment position="end">
-                        <IconButton
-                          size="small"
-                          onClick={handleClearSearch}
-                          edge="end"
-                          aria-label="Clear taluk search"
-                        >
-                          <ClearIcon fontSize="small" />
-                        </IconButton>
-                      </InputAdornment>
-                    ) : null
-                  }}
-                />
-
-                <Tooltip
-                  title={
-                    filteredData.length
-                      ? `Export ${filteredData.length} taluk${filteredData.length === 1 ? '' : 's'} to Excel`
-                      : 'No data available to export'
-                  }
-                >
-                  <span>
-                    <Button
-                      variant="outlined"
-                      size="small"
-                      startIcon={exporting ? <CircularProgress size={16} /> : <DownloadIcon />}
-                      onClick={handleExportExcel}
-                      disabled={!filteredData.length || loading || exporting}
-                      sx={{
-                        minHeight: 40,
-                        width: { xs: '100%', sm: 'auto' },
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      {exporting ? 'Preparing…' : 'Export Excel'}
-                    </Button>
-                  </span>
-                </Tooltip>
-              </Stack>
-            </Stack>
-          </Box>
-
-          <Divider />
-
-          <Box
             sx={{
-              opacity: loading ? 0.62 : 1,
-              pointerEvents: loading ? 'none' : 'auto',
-              transition: theme.transitions.create('opacity')
+              p: { xs: 1.25, sm: 1.5 },
+              borderRadius: 2.5,
+              bgcolor: 'background.paper',
+              borderColor: theme.palette.divider
             }}
           >
-            {paginatedData.length === 0 ? (
-              <Box sx={{ py: 8, px: 2, textAlign: 'center' }}>
-                <SearchIcon sx={{ fontSize: 40, color: 'text.disabled', mb: 1 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                  No matching taluks
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                  Try changing the search term or report filters.
-                </Typography>
-              </Box>
-            ) : isMobile ? (
-              <Stack spacing={1.5} sx={{ p: 2 }}>
-                {paginatedData.map((row) => (
-                  <Card
-                    key={row.id}
-                    variant="outlined"
+            {(() => {
+              const safeTotal = Math.max(Number(stats.total || 0), 0);
+              const safeCompleted = Math.max(Number(stats.completed || 0), 0);
+              const percentage = safeTotal > 0 ? Math.min((safeCompleted / safeTotal) * 100, 100) : 0;
+              const remaining = Math.max(safeTotal - safeCompleted, 0);
+
+              return (
+                <>
+                  {/* Header: Title + Season + Period & Inline Progress */}
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    justifyContent="space-between"
+                    alignItems={{ xs: 'flex-start', sm: 'center' }}
+                    spacing={1}
+                    sx={{ mb: 1.25, px: 0.5 }}
+                  >
+                    <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap">
+                      <Typography variant="subtitle2" sx={{ fontWeight: 750, color: 'text.primary', letterSpacing: '0.2px' }}>
+                        {displayDistrictName} Summary
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        • {getSeasonLabel(seasonId)} • {reportPeriodText} • {talukData.length} taluks
+                      </Typography>
+                    </Stack>
+
+                    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: { sm: 220 } }}>
+                      <Typography variant="caption" sx={{ fontWeight: 650, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                        Completion: <strong style={{ color: theme.palette.success.dark }}>{percentage.toFixed(1)}%</strong>
+                        {filterType === 'range' && remaining > 0 ? ` (${remaining.toLocaleString()} left)` : ''}
+                      </Typography>
+                      <Box sx={{ width: { xs: 70, sm: 90 } }}>
+                        <LinearProgress
+                          variant="determinate"
+                          value={percentage}
+                          sx={{
+                            height: 5,
+                            borderRadius: 3,
+                            bgcolor: alpha(theme.palette.success.main, 0.12),
+                            '& .MuiLinearProgress-bar': {
+                              borderRadius: 3,
+                              bgcolor: 'success.main'
+                            }
+                          }}
+                        />
+                      </Box>
+                    </Stack>
+                  </Stack>
+
+                  {/* Minimalist Grid of Metric Cards */}
+                  <Box
                     sx={{
-                      borderRadius: 2.5,
-                      bgcolor: row.hasData
-                        ? 'background.paper'
-                        : alpha(theme.palette.warning.main, 0.035)
+                      display: 'grid',
+                      gridTemplateColumns: {
+                        xs: 'repeat(2, minmax(0, 1fr))',
+                        sm: 'repeat(3, minmax(0, 1fr))',
+                        lg:
+                          filterType === 'range'
+                            ? 'repeat(6, minmax(0, 1fr))'
+                            : 'repeat(5, minmax(0, 1fr))'
+                      },
+                      gap: 1,
+                      opacity: loading ? 0.7 : 1,
+                      transition: theme.transitions.create('opacity')
                     }}
                   >
-                    <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                      <Stack
-                        direction="row"
-                        alignItems="flex-start"
-                        justifyContent="space-between"
-                        spacing={1}
-                      >
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <LocationOnIcon
-                            fontSize="small"
-                            sx={{ color: row.hasData ? 'primary.main' : 'warning.main' }}
-                          />
-                          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                            {row.taluk}
-                          </Typography>
-                        </Stack>
+                    <StatCard
+                      label="Total Clusters"
+                      value={stats.total}
+                      color={theme.palette.primary.main}
+                      icon={<AssessmentIcon sx={{ fontSize: 17 }} />}
+                      tooltip="Total clusters allocated for survey in the selected season"
+                    />
 
-                        {!row.hasData && (
-                          <Chip label="No Data" size="small" color="warning" variant="outlined" />
-                        )}
-                      </Stack>
+                    {filterType === 'range' && (
+                      <StatCard
+                        label="During the Month"
+                        value={stats.currentMonthCompleted}
+                        areaValue={stats.currentMonthArea}
+                        color={theme.palette.info.main}
+                        icon={<CalendarMonthIcon sx={{ fontSize: 17 }} />}
+                        tooltip="Clusters completed during the selected end month"
+                      />
+                    )}
 
-                      <Box
+                    <StatCard
+                      label={filterType === 'range' ? 'Up to the Month' : 'During the Month'}
+                      value={stats.completed}
+                      badge={`${percentage.toFixed(1)}%`}
+                      areaValue={stats.completedArea}
+                      color={theme.palette.success.main}
+                      icon={<CheckCircleIcon sx={{ fontSize: 17 }} />}
+                      tooltip={
+                        filterType === 'range'
+                          ? 'Cumulative clusters completed up to the selected end month'
+                          : 'Clusters completed during the selected month'
+                      }
+                    />
+
+                    <StatCard
+                      label="Ongoing"
+                      value={stats.ongoing}
+                      color={theme.palette.info.dark}
+                      icon={<PendingIcon sx={{ fontSize: 17 }} />}
+                      tooltip="Clusters currently ongoing"
+                    />
+
+                    <StatCard
+                      label="Not Started"
+                      value={stats.notStarted}
+                      color={theme.palette.text.secondary}
+                      icon={<ScheduleIcon sx={{ fontSize: 17 }} />}
+                      tooltip="Clusters not yet started"
+                    />
+
+                    <StatCard
+                      label="Under Review"
+                      value={stats.underReview}
+                      color={theme.palette.warning.dark}
+                      icon={<RateReviewIcon sx={{ fontSize: 17 }} />}
+                      tooltip="Clusters currently under review"
+                    />
+                  </Box>
+                </>
+              );
+            })()}
+          </Paper>
+
+          <Paper
+            elevation={0}
+            sx={{
+              borderRadius: 3,
+              border: `1px solid ${theme.palette.divider}`,
+              overflow: 'hidden'
+            }}
+          >
+            {loading && <LinearProgress aria-label="Refreshing taluk data" />}
+
+            <Box sx={{ p: { xs: 2, md: 2.5 }, pb: 1.5 }}>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                justifyContent="space-between"
+                alignItems={{ xs: 'stretch', sm: 'center' }}
+                spacing={2}
+              >
+                <Box>
+                  <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                    Taluk Progress
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {filteredData.length} taluk{filteredData.length === 1 ? '' : 's'} shown in {displayDistrictName}
+                  </Typography>
+                </Box>
+
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  spacing={1.25}
+                  sx={{ width: { xs: '100%', sm: 'auto' } }}
+                >
+                  <TextField
+                    label="Search taluks"
+                    placeholder="e.g. Neyyattinkara"
+                    size="small"
+                    value={searchTerm}
+                    onChange={(event) => {
+                      setSearchTerm(event.target.value);
+                      setPage(0);
+                    }}
+                    sx={{ width: { xs: '100%', sm: 280 } }}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon fontSize="small" />
+                        </InputAdornment>
+                      ),
+                      endAdornment: searchTerm ? (
+                        <InputAdornment position="end">
+                          <IconButton
+                            size="small"
+                            onClick={handleClearSearch}
+                            edge="end"
+                            aria-label="Clear taluk search"
+                          >
+                            <ClearIcon fontSize="small" />
+                          </IconButton>
+                        </InputAdornment>
+                      ) : null
+                    }}
+                  />
+
+                  <Tooltip
+                    title={
+                      filteredData.length
+                        ? `Export ${filteredData.length} taluk${filteredData.length === 1 ? '' : 's'} to Excel`
+                        : 'No data available to export'
+                    }
+                  >
+                    <span>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={exporting ? <CircularProgress size={16} /> : <DownloadIcon />}
+                        onClick={handleExportExcel}
+                        disabled={!filteredData.length || loading || exporting}
                         sx={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                          gap: 1.5,
-                          mt: 2
+                          minHeight: 40,
+                          width: { xs: '100%', sm: 'auto' },
+                          whiteSpace: 'nowrap'
                         }}
                       >
-                        <MobileMetric label="Total">
-                          <MetricText value={row.total} noData={!row.hasData} />
-                        </MobileMetric>
+                        {exporting ? 'Preparing…' : 'Export Excel'}
+                      </Button>
+                    </span>
+                  </Tooltip>
+                </Stack>
+              </Stack>
+            </Box>
 
-                        {filterType === 'range' && (
-                          <MobileMetric label="During Month">
+            <Divider />
+
+            <Box
+              sx={{
+                opacity: loading ? 0.62 : 1,
+                pointerEvents: loading ? 'none' : 'auto',
+                transition: theme.transitions.create('opacity')
+              }}
+            >
+              {paginatedData.length === 0 ? (
+                <Box sx={{ py: 8, px: 2, textAlign: 'center' }}>
+                  <SearchIcon sx={{ fontSize: 40, color: 'text.disabled', mb: 1 }} />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                    No matching taluks
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    Try changing the search term or report filters.
+                  </Typography>
+                </Box>
+              ) : isMobile ? (
+                <Stack spacing={1.5} sx={{ p: 2 }}>
+                  {paginatedData.map((row) => (
+                    <Card
+                      key={row.id}
+                      variant="outlined"
+                      sx={{
+                        borderRadius: 2.5,
+                        bgcolor: row.hasData
+                          ? 'background.paper'
+                          : alpha(theme.palette.warning.main, 0.035)
+                      }}
+                    >
+                      <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                        <Stack
+                          direction="row"
+                          alignItems="flex-start"
+                          justifyContent="space-between"
+                          spacing={1}
+                        >
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <LocationOnIcon
+                              fontSize="small"
+                              sx={{ color: row.hasData ? 'primary.main' : 'warning.main' }}
+                            />
+                            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                              {row.taluk}
+                            </Typography>
+                          </Stack>
+
+                          {!row.hasData && (
+                            <Chip label="No Data" size="small" color="warning" variant="outlined" />
+                          )}
+                        </Stack>
+
+                        <Box
+                          sx={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                            gap: 1.5,
+                            mt: 2
+                          }}
+                        >
+                          <MobileMetric label="Total">
+                            <MetricText value={row.total} noData={!row.hasData} />
+                          </MobileMetric>
+
+                          {filterType === 'range' && (
+                            <MobileMetric label="During Month">
+                              <MetricText
+                                value={row.currentMonthCompleted}
+                                noData={!row.hasData}
+                                color={ongoingColor}
+                              />
+                            </MobileMetric>
+                          )}
+
+                          {filterType === 'range' && (
+                            <MobileMetric label="Month Area (cents)">
+                              <MetricText value={row.currentMonthArea} noData={!row.hasData} area />
+                            </MobileMetric>
+                          )}
+
+                          <MobileMetric label={filterType === 'range' ? 'Up to Month' : 'During Month'}>
                             <MetricText
-                              value={row.currentMonthCompleted}
+                              value={row.completed}
+                              noData={!row.hasData}
+                              color={completedColor}
+                            />
+                          </MobileMetric>
+
+                          <MobileMetric label="Area (cents)">
+                            <MetricText value={row.area} noData={!row.hasData} area />
+                          </MobileMetric>
+
+                          <MobileMetric label="Ongoing">
+                            <MetricText
+                              value={row.ongoing}
                               noData={!row.hasData}
                               color={ongoingColor}
                             />
                           </MobileMetric>
-                        )}
+
+                          <MobileMetric label="Not Started">
+                            <MetricText
+                              value={row.notStarted}
+                              noData={!row.hasData}
+                              color={notStartedColor}
+                            />
+                          </MobileMetric>
+
+                          <MobileMetric label="Under Review">
+                            <MetricText
+                              value={row.underReview}
+                              noData={!row.hasData}
+                              color={reviewColor}
+                            />
+                          </MobileMetric>
+                        </Box>
+
+                        <Button
+                          fullWidth
+                          size="small"
+                          variant="text"
+                          startIcon={row.hasData ? <VisibilityIcon /> : <VisibilityOffIcon />}
+                          disabled={!row.hasData}
+                          onClick={() => handleViewBlockDetails(row.taluk, row.id, row.hasData)}
+                          sx={{ mt: 1.5 }}
+                        >
+                          {row.hasData ? 'View block details' : 'Details unavailable'}
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </Stack>
+              ) : (
+                <TableContainer sx={{ maxHeight: '65vh', overflowX: 'auto' }}>
+                  <Table
+                    stickyHeader
+                    size="small"
+                    aria-label={`${displayDistrictName} taluk cluster enumeration progress`}
+                    sx={{
+                      minWidth: filterType === 'range' ? 1120 : 920,
+                      '& .MuiTableCell-root': {
+                        borderRight: `1px solid ${theme.palette.divider}`,
+                        borderBottom: `1px solid ${theme.palette.divider}`
+                      },
+                      '& .MuiTableCell-root:last-of-type': { borderRight: 'none' }
+                    }}
+                  >
+                    <TableHead>
+                      <TableRow>
+                        <TableCell
+                          rowSpan={2}
+                          align="center"
+                          sx={{
+                            position: 'sticky',
+                            left: 0,
+                            zIndex: 6,
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700,
+                            width: 56,
+                            minWidth: 56
+                          }}
+                        >
+                          #
+                        </TableCell>
+
+                        <TableCell
+                          rowSpan={2}
+                          sx={{
+                            position: 'sticky',
+                            left: 56,
+                            zIndex: 6,
+                            color: 'primary.contrastText',
+                            bgcolor: headerBackground,
+                            fontWeight: 700,
+                            minWidth: 210,
+                            boxShadow: `2px 0 0 ${alpha(theme.palette.common.white, 0.18)}`
+                          }}
+                        >
+                          Taluk
+                        </TableCell>
+
+                        <TableCell
+                          rowSpan={2}
+                          align="center"
+                          sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}
+                        >
+                          Total
+                        </TableCell>
 
                         {filterType === 'range' && (
-                          <MobileMetric label="Month Area (cents)">
-                            <MetricText value={row.currentMonthArea} noData={!row.hasData} area />
-                          </MobileMetric>
+                          <TableCell
+                            colSpan={2}
+                            align="center"
+                            sx={{
+                              color: 'primary.contrastText',
+                              bgcolor: headerBackground,
+                              fontWeight: 700,
+                              borderBottom: `1px solid ${alpha(theme.palette.common.white, 0.18)}`
+                            }}
+                          >
+                            During the Month
+                          </TableCell>
                         )}
 
-                        <MobileMetric label={filterType === 'range' ? 'Up to Month' : 'During Month'}>
-                          <MetricText
-                            value={row.completed}
-                            noData={!row.hasData}
-                            color={completedColor}
-                          />
-                        </MobileMetric>
-
-                        <MobileMetric label="Area (cents)">
-                          <MetricText value={row.area} noData={!row.hasData} area />
-                        </MobileMetric>
-
-                        <MobileMetric label="Ongoing">
-                          <MetricText
-                            value={row.ongoing}
-                            noData={!row.hasData}
-                            color={ongoingColor}
-                          />
-                        </MobileMetric>
-
-                        <MobileMetric label="Not Started">
-                          <MetricText
-                            value={row.notStarted}
-                            noData={!row.hasData}
-                            color={notStartedColor}
-                          />
-                        </MobileMetric>
-
-                        <MobileMetric label="Under Review">
-                          <MetricText
-                            value={row.underReview}
-                            noData={!row.hasData}
-                            color={reviewColor}
-                          />
-                        </MobileMetric>
-                      </Box>
-
-                      <Button
-                        fullWidth
-                        size="small"
-                        variant="text"
-                        startIcon={row.hasData ? <VisibilityIcon /> : <VisibilityOffIcon />}
-                        disabled={!row.hasData}
-                        onClick={() => handleViewBlockDetails(row.taluk, row.id, row.hasData)}
-                        sx={{ mt: 1.5 }}
-                      >
-                        {row.hasData ? 'View block details' : 'Details unavailable'}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
-              </Stack>
-            ) : (
-              <TableContainer sx={{ maxHeight: '65vh', overflowX: 'auto' }}>
-                <Table
-                  stickyHeader
-                  size="small"
-                  aria-label={`${displayDistrictName} taluk cluster enumeration progress`}
-                  sx={{
-                    minWidth: filterType === 'range' ? 1120 : 920,
-                    '& .MuiTableCell-root': {
-                      borderRight: `1px solid ${theme.palette.divider}`,
-                      borderBottom: `1px solid ${theme.palette.divider}`
-                    },
-                    '& .MuiTableCell-root:last-of-type': { borderRight: 'none' }
-                  }}
-                >
-                  <TableHead>
-                    <TableRow>
-                      <TableCell
-                        rowSpan={2}
-                        align="center"
-                        sx={{
-                          position: 'sticky',
-                          left: 0,
-                          zIndex: 6,
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700,
-                          width: 56,
-                          minWidth: 56
-                        }}
-                      >
-                        #
-                      </TableCell>
-
-                      <TableCell
-                        rowSpan={2}
-                        sx={{
-                          position: 'sticky',
-                          left: 56,
-                          zIndex: 6,
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700,
-                          minWidth: 210,
-                          boxShadow: `2px 0 0 ${alpha(theme.palette.common.white, 0.18)}`
-                        }}
-                      >
-                        Taluk
-                      </TableCell>
-
-                      <TableCell
-                        rowSpan={2}
-                        align="center"
-                        sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}
-                      >
-                        Total
-                      </TableCell>
-
-                      {filterType === 'range' && (
                         <TableCell
                           colSpan={2}
                           align="center"
@@ -1978,227 +1992,213 @@ function TalukFormReport() {
                             borderBottom: `1px solid ${alpha(theme.palette.common.white, 0.18)}`
                           }}
                         >
-                          During the Month
+                          {filterType === 'range' ? 'Up to the Month' : 'During the Month'}
                         </TableCell>
-                      )}
 
-                      <TableCell
-                        colSpan={2}
-                        align="center"
-                        sx={{
-                          color: 'primary.contrastText',
-                          bgcolor: headerBackground,
-                          fontWeight: 700,
-                          borderBottom: `1px solid ${alpha(theme.palette.common.white, 0.18)}`
-                        }}
-                      >
-                        {filterType === 'range' ? 'Up to the Month' : 'During the Month'}
-                      </TableCell>
+                        <TableCell rowSpan={2} align="center" sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}>
+                          Ongoing
+                        </TableCell>
+                        <TableCell rowSpan={2} align="center" sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}>
+                          Not Started
+                        </TableCell>
+                        <TableCell rowSpan={2} align="center" sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}>
+                          Under Review
+                        </TableCell>
+                        <TableCell rowSpan={2} align="center" sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}>
+                          Action
+                        </TableCell>
+                      </TableRow>
 
-                      <TableCell rowSpan={2} align="center" sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}>
-                        Ongoing
-                      </TableCell>
-                      <TableCell rowSpan={2} align="center" sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}>
-                        Not Started
-                      </TableCell>
-                      <TableCell rowSpan={2} align="center" sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}>
-                        Under Review
-                      </TableCell>
-                      <TableCell rowSpan={2} align="center" sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 700 }}>
-                        Action
-                      </TableCell>
-                    </TableRow>
+                      <TableRow>
+                        {filterType === 'range' && (
+                          <>
+                            <TableCell
+                              align="center"
+                              sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 600, fontSize: '0.75rem', top: 41 }}
+                            >
+                              Count
+                            </TableCell>
+                            <TableCell
+                              align="center"
+                              sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 600, fontSize: '0.75rem', top: 41 }}
+                            >
+                              Area (cents)
+                            </TableCell>
+                          </>
+                        )}
 
-                    <TableRow>
-                      {filterType === 'range' && (
-                        <>
-                          <TableCell
-                            align="center"
-                            sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 600, fontSize: '0.75rem', top: 41 }}
-                          >
-                            Count
-                          </TableCell>
-                          <TableCell
-                            align="center"
-                            sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 600, fontSize: '0.75rem', top: 41 }}
-                          >
-                            Area (cents)
-                          </TableCell>
-                        </>
-                      )}
-
-                      <TableCell
-                        align="center"
-                        sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 600, fontSize: '0.75rem', top: 41 }}
-                      >
-                        Count
-                      </TableCell>
-                      <TableCell
-                        align="center"
-                        sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 600, fontSize: '0.75rem', top: 41 }}
-                      >
-                        Area (cents)
-                      </TableCell>
-                    </TableRow>
-                  </TableHead>
-
-                  <TableBody>
-                    {paginatedData.map((row, index) => {
-                      const serialNumber = page * rowsPerPage + index + 1;
-                      const rowBackground = row.hasData
-                        ? theme.palette.background.paper
-                        : alpha(theme.palette.warning.main, 0.035);
-
-                      return (
-                        <TableRow
-                          key={row.id}
-                          hover
-                          sx={{
-                            bgcolor: rowBackground,
-                            '&:hover': {
-                              bgcolor: row.hasData
-                                ? alpha(theme.palette.primary.main, 0.035)
-                                : alpha(theme.palette.warning.main, 0.075)
-                            }
-                          }}
+                        <TableCell
+                          align="center"
+                          sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 600, fontSize: '0.75rem', top: 41 }}
                         >
-                          <TableCell
-                            align="center"
-                            sx={{ position: 'sticky', left: 0, zIndex: 3, bgcolor: 'inherit', width: 56, minWidth: 56 }}
-                          >
-                            <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                              {serialNumber}
-                            </Typography>
-                          </TableCell>
+                          Count
+                        </TableCell>
+                        <TableCell
+                          align="center"
+                          sx={{ color: 'primary.contrastText', bgcolor: headerBackground, fontWeight: 600, fontSize: '0.75rem', top: 41 }}
+                        >
+                          Area (cents)
+                        </TableCell>
+                      </TableRow>
+                    </TableHead>
 
-                          <TableCell
+                    <TableBody>
+                      {paginatedData.map((row, index) => {
+                        const serialNumber = page * rowsPerPage + index + 1;
+                        const rowBackground = row.hasData
+                          ? theme.palette.background.paper
+                          : alpha(theme.palette.warning.main, 0.035);
+
+                        return (
+                          <TableRow
+                            key={row.id}
+                            hover
                             sx={{
-                              position: 'sticky',
-                              left: 56,
-                              zIndex: 3,
-                              bgcolor: 'inherit',
-                              minWidth: 210,
-                              boxShadow: `2px 0 0 ${theme.palette.divider}`
+                              bgcolor: rowBackground,
+                              '&:hover': {
+                                bgcolor: row.hasData
+                                  ? alpha(theme.palette.primary.main, 0.035)
+                                  : alpha(theme.palette.warning.main, 0.075)
+                              }
                             }}
                           >
-                            <Stack direction="row" spacing={1} alignItems="center">
-                              <LocationOnIcon
-                                sx={{
-                                  fontSize: 17,
-                                  color: row.hasData ? 'primary.main' : 'warning.main',
-                                  opacity: 0.8
-                                }}
-                              />
-                              <Typography variant="body2" sx={{ fontWeight: row.hasData ? 600 : 500, whiteSpace: 'nowrap' }}>
-                                {row.taluk}
+                            <TableCell
+                              align="center"
+                              sx={{ position: 'sticky', left: 0, zIndex: 3, bgcolor: 'inherit', width: 56, minWidth: 56 }}
+                            >
+                              <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                                {serialNumber}
                               </Typography>
-                              {!row.hasData && (
-                                <Chip label="No Data" size="small" color="warning" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
-                              )}
-                            </Stack>
-                          </TableCell>
+                            </TableCell>
 
-                          <TableCell align="center">
-                            <MetricText value={row.total} noData={!row.hasData} />
-                          </TableCell>
-
-                          {filterType === 'range' && (
-                            <>
-                              <TableCell align="center">
-                                <MetricText value={row.currentMonthCompleted} noData={!row.hasData} color={ongoingColor} />
-                              </TableCell>
-                              <TableCell align="center">
-                                <MetricText value={row.currentMonthArea} noData={!row.hasData} area />
-                              </TableCell>
-                            </>
-                          )}
-
-                          <TableCell align="center">
-                            <MetricText value={row.completed} noData={!row.hasData} color={completedColor} />
-                          </TableCell>
-                          <TableCell align="center">
-                            <MetricText value={row.area} noData={!row.hasData} area />
-                          </TableCell>
-                          <TableCell align="center">
-                            <MetricText value={row.ongoing} noData={!row.hasData} color={ongoingColor} />
-                          </TableCell>
-                          <TableCell align="center">
-                            <MetricText value={row.notStarted} noData={!row.hasData} color={notStartedColor} />
-                          </TableCell>
-                          <TableCell align="center">
-                            <MetricText value={row.underReview} noData={!row.hasData} color={reviewColor} />
-                          </TableCell>
-
-                          <TableCell align="center">
-                            <Tooltip title={row.hasData ? 'View block details' : 'No data available'}>
-                              <span>
-                                <IconButton
-                                  size="small"
-                                  disabled={!row.hasData}
-                                  onClick={() => handleViewBlockDetails(row.taluk, row.id, row.hasData)}
-                                  aria-label={row.hasData ? `View block details for ${row.taluk}` : `No data available for ${row.taluk}`}
+                            <TableCell
+                              sx={{
+                                position: 'sticky',
+                                left: 56,
+                                zIndex: 3,
+                                bgcolor: 'inherit',
+                                minWidth: 210,
+                                boxShadow: `2px 0 0 ${theme.palette.divider}`
+                              }}
+                            >
+                              <Stack direction="row" spacing={1} alignItems="center">
+                                <LocationOnIcon
                                   sx={{
-                                    color: 'primary.main',
-                                    '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.08) }
+                                    fontSize: 17,
+                                    color: row.hasData ? 'primary.main' : 'warning.main',
+                                    opacity: 0.8
                                   }}
-                                >
-                                  {row.hasData ? <VisibilityIcon fontSize="small" /> : <VisibilityOffIcon fontSize="small" />}
-                                </IconButton>
-                              </span>
-                            </Tooltip>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
+                                />
+                                <Typography variant="body2" sx={{ fontWeight: row.hasData ? 600 : 500, whiteSpace: 'nowrap' }}>
+                                  {row.taluk}
+                                </Typography>
+                                {!row.hasData && (
+                                  <Chip label="No Data" size="small" color="warning" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                                )}
+                              </Stack>
+                            </TableCell>
 
-            {filteredData.length > 0 && (
-              <TablePagination
-                component="div"
-                count={filteredData.length}
-                page={page}
-                onPageChange={(_, newPage) => setPage(newPage)}
-                rowsPerPage={rowsPerPage}
-                onRowsPerPageChange={(event) => {
-                  setRowsPerPage(parseInt(event.target.value, 10));
-                  setPage(0);
-                }}
-                rowsPerPageOptions={[15, 25, 50, 100]}
+                            <TableCell align="center">
+                              <MetricText value={row.total} noData={!row.hasData} />
+                            </TableCell>
+
+                            {filterType === 'range' && (
+                              <>
+                                <TableCell align="center">
+                                  <MetricText value={row.currentMonthCompleted} noData={!row.hasData} color={ongoingColor} />
+                                </TableCell>
+                                <TableCell align="center">
+                                  <MetricText value={row.currentMonthArea} noData={!row.hasData} area />
+                                </TableCell>
+                              </>
+                            )}
+
+                            <TableCell align="center">
+                              <MetricText value={row.completed} noData={!row.hasData} color={completedColor} />
+                            </TableCell>
+                            <TableCell align="center">
+                              <MetricText value={row.area} noData={!row.hasData} area />
+                            </TableCell>
+                            <TableCell align="center">
+                              <MetricText value={row.ongoing} noData={!row.hasData} color={ongoingColor} />
+                            </TableCell>
+                            <TableCell align="center">
+                              <MetricText value={row.notStarted} noData={!row.hasData} color={notStartedColor} />
+                            </TableCell>
+                            <TableCell align="center">
+                              <MetricText value={row.underReview} noData={!row.hasData} color={reviewColor} />
+                            </TableCell>
+
+                            <TableCell align="center">
+                              <Tooltip title={row.hasData ? 'View block details' : 'No data available'}>
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    disabled={!row.hasData}
+                                    onClick={() => handleViewBlockDetails(row.taluk, row.id, row.hasData)}
+                                    aria-label={row.hasData ? `View block details for ${row.taluk}` : `No data available for ${row.taluk}`}
+                                    sx={{
+                                      color: 'primary.main',
+                                      '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.08) }
+                                    }}
+                                  >
+                                    {row.hasData ? <VisibilityIcon fontSize="small" /> : <VisibilityOffIcon fontSize="small" />}
+                                  </IconButton>
+                                </span>
+                              </Tooltip>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+
+              {filteredData.length > 0 && (
+                <TablePagination
+                  component="div"
+                  count={filteredData.length}
+                  page={page}
+                  onPageChange={(_, newPage) => setPage(newPage)}
+                  rowsPerPage={rowsPerPage}
+                  onRowsPerPageChange={(event) => {
+                    setRowsPerPage(parseInt(event.target.value, 10));
+                    setPage(0);
+                  }}
+                  rowsPerPageOptions={[15, 25, 50, 100]}
+                  sx={{
+                    borderTop: `1px solid ${theme.palette.divider}`,
+                    '.MuiTablePagination-toolbar': { flexWrap: 'wrap' }
+                  }}
+                />
+              )}
+            </Box>
+          </Paper>
+
+          {!stateData.isDirectAccess && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+              <Button
+                variant="outlined"
+                startIcon={<ArrowBackIcon />}
+                onClick={handleGoBack}
                 sx={{
-                  borderTop: `1px solid ${theme.palette.divider}`,
-                  '.MuiTablePagination-toolbar': { flexWrap: 'wrap' }
+                  px: 3,
+                  borderRadius: 2,
+                  borderColor: alpha(themeColor, 0.3),
+                  color: themeColor,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
                 }}
-              />
-            )}
-          </Box>
-        </Paper>
-
-        {!stateData.isDirectAccess && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-            <Button
-              variant="outlined"
-              startIcon={<ArrowBackIcon />}
-              onClick={handleGoBack}
-              sx={{
-                px: 3,
-                borderRadius: 2,
-                borderColor: alpha(themeColor, 0.3),
-                color: themeColor,
-                textTransform: 'none',
-                fontWeight: 600,
-                '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
-              }}
-            >
-              Back to Kerala Report
-            </Button>
-          </Box>
-        )}
-      </CardContent>
-    </Card>
-  </Box>
+              >
+                Back to Kerala Report
+              </Button>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+    </Box>
   );
 }
 

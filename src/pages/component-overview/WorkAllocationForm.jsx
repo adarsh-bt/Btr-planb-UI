@@ -2015,8 +2015,8 @@ function WorkAllocationForm() {
                 <Tooltip title={
                   !canSubmit && !isDisabled
                     ? (!isClusterLimitMatched
-                        ? `Total cluster count (${totalClusterSum}) must equal required limit (${clusterLimit}) to submit for approval`
-                        : 'Please complete all metric fields')
+                      ? `Total cluster count (${totalClusterSum}) must equal required limit (${clusterLimit}) to submit for approval`
+                      : 'Please complete all metric fields')
                     : ''
                 }>
                   <span>
@@ -2037,8 +2037,8 @@ function WorkAllocationForm() {
                   canSubmit
                     ? "✓ Data complete - Ready to send for approval"
                     : !isClusterLimitMatched
-                    ? `⚠️ Total clusters (${totalClusterSum}) must equal limit (${clusterLimit})`
-                    : "⚠️ Incomplete fields remaining"
+                      ? `⚠️ Total clusters (${totalClusterSum}) must equal limit (${clusterLimit})`
+                      : "⚠️ Incomplete fields remaining"
                 }
                 color={canSubmit ? "success" : isClusterLimitExceeded ? "error" : "warning"}
                 size="small"
