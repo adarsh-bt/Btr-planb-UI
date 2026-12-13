@@ -64,8 +64,8 @@ function CceApprovals() {
   const userRoles = Array.isArray(rawRole)
     ? rawRole.map((r) => String(r).trim())
     : rawRole
-    ? [String(rawRole).trim()]
-    : [];
+      ? [String(rawRole).trim()]
+      : [];
   const designation = String(authservice.getdesignation() || localStorage.getItem('des') || '').trim();
 
   // Field Inspector role is view-only (no approve / reject privileges)
@@ -156,7 +156,7 @@ function CceApprovals() {
           resultData = response.data;
         } catch (apiErr) {
           // Fallback to direct fetch with bearer token if api client interceptor encounters an error
-          const token = localStorage.getItem('token');
+          const token = authservice.gettoken();
           const fallbackResponse = await fetch(
             `${BASE_URL}/user-access/zones/fetch-zone-cluster-cce-edit-requests?scopeType=${encodeURIComponent(
               currentScope
@@ -428,7 +428,7 @@ function CceApprovals() {
     try {
       setSubmitting(true);
 
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const approverId = authservice.userid();
       const approverName = localStorage.getItem('user') || 'Authorized User';
       const ids = buildIdentifiers(selectedRequest);

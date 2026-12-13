@@ -444,7 +444,7 @@ function KeyplotDeletionRequests() {
         candidates.push(`${endpoint}`);
       }
 
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
       let logData = null;
@@ -503,7 +503,7 @@ function KeyplotDeletionRequests() {
       setImpactLoading(true);
       setImpactError(null);
 
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
       const endpoint = `/btr-service/keyplot-deletion-requests/keyplot_deletion_impact_preview/${requestId}`;
 
@@ -598,7 +598,7 @@ function KeyplotDeletionRequests() {
       setActionError(null);
 
       const approverId = authservice.userid();
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
       // ==========================================
@@ -741,7 +741,7 @@ function KeyplotDeletionRequests() {
     try {
       setRejectSubmitting(true);
       const approverId = authservice.userid();
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
       // Endpoint: POST /btr-service/admin-manage/{requestId}/reject?adminId=...&adminRemark=...

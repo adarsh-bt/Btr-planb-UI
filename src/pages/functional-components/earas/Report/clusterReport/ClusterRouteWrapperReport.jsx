@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import mainapi from 'api/mainapi';
 import LoadingScreen from 'utils/loadingscreen';
+import authservice from 'pages/authentication/services/authservice';
 
 const ClusterRouteWrapperReport = () => {
   const [searchParams] = useSearchParams();
@@ -16,20 +17,20 @@ const ClusterRouteWrapperReport = () => {
     const determineRoute = async () => {
       try {
         const queryZoneId = searchParams.get('zoneId');
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         const zoneId = localStorage.getItem('activeZone') || queryZoneId; // Use query param zoneId if available, else fallback to localStorage
-console.log(`Determining route for zoneId: ${zoneId}, syNo: ${syNo}, slNo: ${slNo}`); // Debug log
+        console.log(`Determining route for zoneId: ${zoneId}, syNo: ${syNo}, slNo: ${slNo}`); // Debug log
         if (!zoneId) {
           console.error('No active zone found');
           // Fallback to default route
           navigate(`/schemes/earas/cluster_manual_entry?No=${syNo}&slno=${slNo}`);
-          
+
           return;
         }
 
         // Fetch BTR type for the zone
         // If query params has zoneId, use it (Admin context), else use localStorage (Field User)
-      
+
         // Debug alert
         const activeZoneId = queryZoneId || zoneId;
 
@@ -43,7 +44,7 @@ console.log(`Determining route for zoneId: ${zoneId}, syNo: ${syNo}, slNo: ${slN
         );
 
         const btrTypeId = response.data.btrTypeId;
-      
+
 
         let targetRoute;
 

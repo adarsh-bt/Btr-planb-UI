@@ -492,9 +492,7 @@ function KeralaFormReportList() {
         endMonthValue = resolveMonthValue(toMonth, monthOptions);
       }
 
-      const token = AuthService.gettoken
-        ? AuthService.gettoken()
-        : localStorage.getItem('token');
+      const token = AuthService.gettoken();
 
       if (!token) {
         throw new Error('Authentication session token missing. Please log in again.');

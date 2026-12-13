@@ -485,7 +485,7 @@ const Btr = ({ zoneId }) => {
     const BASE_URL = mainapi.USER_API;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
 
       const response = await fetch(
         `${BASE_URL}/btr-service/btr-api/export?zoneId=${resolvedZoneId}`,

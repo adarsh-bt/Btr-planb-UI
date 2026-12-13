@@ -214,7 +214,7 @@ const ClusterForm2 = () => {
       setLoading(true);
       setError(null);
       try {
-        const token = localStorage.getItem('token');
+        const token = AuthService.gettoken();
         if (!token) throw new Error('Authorization token missing');
         const headers = { Authorization: `Bearer ${token}` };
 
@@ -629,7 +629,7 @@ const ClusterForm2 = () => {
         if (roles.includes('Field Data Collector') || des.includes('Field Data Collector')) {
           effectiveOfficeType = 'FIELD_DATA_COLLECTOR';
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     if (effectiveOfficeType === 'FIELD_DATA_COLLECTOR' || stateData.isDirectAccess) {

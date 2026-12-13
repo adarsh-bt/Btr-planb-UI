@@ -224,7 +224,7 @@ function KeralaClusterReportList() {
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       if (!token) {
         throw new Error('Authorization token missing');
       }

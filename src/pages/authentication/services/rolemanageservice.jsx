@@ -1,5 +1,6 @@
 import mainapi from 'api/mainapi';
 import axios from 'axios';
+import AuthService from './authservice';
 
 
 
@@ -8,14 +9,14 @@ const USER_URL = mainapi.USER_API
 const BASE_URL = mainapi.USER_API;
 
 const roleManageService = {
-  
+
   async getAllSchemes() {
-     const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
     try {
-      const response = await axios.get(`${BASE_URL}/user-access/api/user-approval/fetch/schemes`,{
+      const response = await axios.get(`${BASE_URL}/user-access/api/user-approval/fetch/schemes`, {
         headers: {
-           Authorization: `Bearer ${token}`
-        } 
+          Authorization: `Bearer ${token}`
+        }
       });
       return response.data.payload; // ✅ return only the payload array
     } catch (err) {
@@ -26,7 +27,7 @@ const roleManageService = {
   },
 
   async getRoles(schemeId) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
     console.log('token', token);
     try {
       const response = await axios.get(`${BASE_URL}/user-access/api/user-approval/fetch/schemes/${schemeId}/roles`, {
@@ -43,7 +44,7 @@ const roleManageService = {
   },
 
   async getPermissions(schemeId) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
     console.log('token', token);
     try {
       const response = await axios.get(`${BASE_URL}/user-access/api/user-approval/fetch/permissions/${schemeId}`, {
@@ -62,7 +63,7 @@ const roleManageService = {
 
 
   async fetchRoleById(roleId) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
     try {
       const response = await axios.get(
         `${BASE_URL}/user-access/api/user-approval/fetch/role/${roleId}`,
@@ -76,7 +77,7 @@ const roleManageService = {
 
 
   async saveOrUpdateRole(userData) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
     try {
       const response = await axios.post(`${BASE_URL}/user-access/api/user-approval/save-role-permissions`, userData, {
         headers: { Authorization: `Bearer ${token}` }

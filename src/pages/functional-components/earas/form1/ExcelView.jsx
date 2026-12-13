@@ -25,6 +25,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import api from 'api/api';
 import mainapi from 'api/mainapi';
+import authservice from 'pages/authentication/services/authservice';
 import { useReactToPrint } from 'react-to-print';
 import logo from '../../../../assets/images/logo/des-print-logo.png';
 
@@ -339,7 +340,7 @@ const ExcelView = ({ open, onClose, clusterId, isDryPlot = false }) => {
 
   const fetchClusterLabels = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await api.post(
         `${mainapi.BASE_URL}/btr-service/cluster-api/cluster-labels/list`,
         { clusterId: Number(clusterId) || clusterId },
@@ -368,7 +369,7 @@ const ExcelView = ({ open, onClose, clusterId, isDryPlot = false }) => {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await api.get(
         `${mainapi.BASE_URL}/earas-form1-entry/api/download/${clusterId}`,
         {

@@ -227,7 +227,7 @@ function ZoneInspectionReport() {
     setError(null);
 
     try {
-      const token = AuthService.gettoken ? AuthService.gettoken() : localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -283,10 +283,10 @@ function ZoneInspectionReport() {
       const blocksArr = Array.isArray(payloadData.blocks)
         ? payloadData.blocks
         : Array.isArray(payloadData.zones)
-        ? payloadData.zones
-        : Array.isArray(payloadData.records)
-        ? payloadData.records
-        : [];
+          ? payloadData.zones
+          : Array.isArray(payloadData.records)
+            ? payloadData.records
+            : [];
 
       const mappedRows = mergeWithMasterZones(districtName, talukName, blocksArr, masterZonesList);
       setReportTableData(mappedRows);

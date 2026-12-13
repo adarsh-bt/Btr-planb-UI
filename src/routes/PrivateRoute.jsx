@@ -1,9 +1,10 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import {jwtDecode} from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
+import AuthService from 'pages/authentication/services/authservice';
 
 const PrivateRoute = ({ children }) => {
-  const token = localStorage.getItem('token'); // or sessionStorage
+  const token = AuthService.gettoken(); // or sessionStorage
 
   // If the token is not found, redirect to the login page
   if (!token) {

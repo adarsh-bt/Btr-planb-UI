@@ -1,17 +1,17 @@
-import {React , useState ,useEffect}from 'react';
+import { React, useState, useEffect } from 'react';
 
 
-import { 
-  useTheme, 
-  Grid, 
-  Typography, 
-  Box, 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableContainer, 
-  TableHead, 
-  TableRow, 
+import {
+  useTheme,
+  Grid,
+  Typography,
+  Box,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Paper,
   CircularProgress,
   Chip
@@ -35,19 +35,19 @@ const shimmer = keyframes`
 // --- 2. Main Component ---
 function CceView() {
   const theme = useTheme();
-  
+
   // State for data, loading, and handling "no data" logic
   const [plotData, setPlotData] = useState([]);
   const [loading, setLoading] = useState(true);
-const FORM_URL = mainapi.FORM_API;
+  const FORM_URL = mainapi.FORM_API;
   // --- 3. API Call ---
-useEffect(() => {
+  useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
 
       try {
         // A. Get Token and Zone ID
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         const zoneid = authservice.getzone();
 
         if (!zoneid) {
@@ -60,7 +60,7 @@ useEffect(() => {
         // B. Fetch Data
         const response = await fetch(`${FORM_URL}/earas-form1-entry/cce-crop-details/fetch-cce-crops?zoneId=${zoneid}`, {
           method: 'GET', // Assuming GET based on query params, change to POST if required
-          headers: { 
+          headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
           }
@@ -69,17 +69,17 @@ useEffect(() => {
         // C. Parse Response
         if (response.ok) {
           const data = await response.json();
-         
+
           // Check if payload exists and has data
           if (data && data.payload && Array.isArray(data.payload)) {
             setPlotData(data.payload);
           } else {
-            setPlotData([]); 
+            setPlotData([]);
           }
         } else {
           // If response is not 200 OK
           console.error("API Error:", response.statusText);
-          setPlotData([]); 
+          setPlotData([]);
         }
 
       } catch (error) {
@@ -104,16 +104,16 @@ useEffect(() => {
         </Typography>
 
         {/* --- Main Content Area --- */}
-        {/* <MainCard title=""> */} 
+        {/* <MainCard title=""> */}
         <Paper sx={{ padding: 3, minHeight: '400px' }}>
-          
+
           {/* A. Loading State */}
           {loading ? (
-             <Box display="flex" justifyContent="center" alignItems="center" height="300px">
-               <CircularProgress />
-             </Box>
+            <Box display="flex" justifyContent="center" alignItems="center" height="300px">
+              <CircularProgress />
+            </Box>
           ) : plotData.length > 0 ? (
-            
+
             /* B. Data Table State */
             <TableContainer>
               <Table sx={{ minWidth: 650 }} aria-label="cce table">
@@ -129,23 +129,23 @@ useEffect(() => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {plotData.map((row,key) => (
+                  {plotData.map((row, key) => (
                     <TableRow
                       key={row.cceAvailablePlotId}
                       sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
                     >
-                    <TableCell component="th" scope="row" sx={{ fontWeight: 'bold' }}>
+                      <TableCell component="th" scope="row" sx={{ fontWeight: 'bold' }}>
                         {key + 1}
                       </TableCell>
                       <TableCell component="th" scope="row" sx={{ fontWeight: 'bold' }}>
                         {row.cropName}
                       </TableCell>
                       <TableCell>
-                        <Chip 
-                          label={row.noOfCce} 
-                          color="info" 
-                          variant="outlined" 
-                          size="small" 
+                        <Chip
+                          label={row.noOfCce}
+                          color="info"
+                          variant="outlined"
+                          size="small"
                         />
                       </TableCell>
                       {/* <TableCell>{row.clusterId}</TableCell> */}
@@ -155,10 +155,10 @@ useEffect(() => {
                         2025 - 2026
                       </TableCell>
                       <TableCell>
-                        <Chip 
-                          label={row.isSelected ? "Selected" : "Available"} 
-                          color={row.isSelected ? "success" : "default"} 
-                          size="small" 
+                        <Chip
+                          label={row.isSelected ? "Selected" : "Available"}
+                          color={row.isSelected ? "success" : "default"}
+                          size="small"
                         />
                       </TableCell>
                     </TableRow>
@@ -170,25 +170,25 @@ useEffect(() => {
           ) : (
 
             /* C. Empty State with Reflection Effect (Requested UI) */
-            <Grid 
-              container 
-              direction="column" 
-              alignItems="center" 
+            <Grid
+              container
+              direction="column"
+              alignItems="center"
               justifyContent="center"
               sx={{ height: '300px' }}
             >
               <Grid item>
-                 {/* Icon */}
-                 <Box 
-                   component="img"
-                   src="https://cdn-icons-png.flaticon.com/512/7486/7486831.png"
-                   alt="No Data"
-                   sx={{ width: 100, height: 100, marginBottom: 2, opacity: 0.6, filter: 'grayscale(100%)' }}
-                 />
+                {/* Icon */}
+                <Box
+                  component="img"
+                  src="https://cdn-icons-png.flaticon.com/512/7486/7486831.png"
+                  alt="No Data"
+                  sx={{ width: 100, height: 100, marginBottom: 2, opacity: 0.6, filter: 'grayscale(100%)' }}
+                />
               </Grid>
               <Grid item>
-                <Typography 
-                  variant="h4" 
+                <Typography
+                  variant="h4"
                   align="center"
                   sx={{
                     fontWeight: 'bold',

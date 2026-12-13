@@ -178,7 +178,7 @@ const Form5 = () => {
   const fetchLocalBodies = async (targetZoneId) => {
     if (!targetZoneId) return {};
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         'Content-Type': 'application/json'
@@ -234,7 +234,7 @@ const Form5 = () => {
         setIsLoading(true);
         setError(null);
 
-        const token = localStorage.getItem('token');
+        const token = AuthService.gettoken();
         const baseUrl = mainapi.FORM_API;
 
         // Fetch CCE summary and local bodies in parallel

@@ -519,7 +519,7 @@ class AdvancedForecastService {
 
     try {
       const BASE_URL = mainapi.BTR_API;
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const res = await fetch(`${BASE_URL}/btr-service/admin-manage/zone-localbodies/${activeZoneId}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
@@ -561,7 +561,7 @@ class AdvancedForecastService {
     const userZoneId = AuthService.getzone() || localStorage.getItem('activeZone') || localStorage.getItem('zoneId');
     try {
       const BASE_URL = mainapi.BTR_API;
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const res = await fetch(`${BASE_URL}/btr-service/admin-manage/getAllMasterZone`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
@@ -640,24 +640,24 @@ class AdvancedForecastService {
       remarks: entryData.remarks || '',
       history: isEdit
         ? [
-            ...(entryData.history || []),
-            {
-              action: isDraft ? 'Draft Updated' : 'Record Updated',
-              user: currentUser,
-              role: 'Field Data Collector',
-              timestamp: now,
-              notes: isDraft ? 'Draft updated by collector.' : 'Record details updated.'
-            }
-          ]
+          ...(entryData.history || []),
+          {
+            action: isDraft ? 'Draft Updated' : 'Record Updated',
+            user: currentUser,
+            role: 'Field Data Collector',
+            timestamp: now,
+            notes: isDraft ? 'Draft updated by collector.' : 'Record details updated.'
+          }
+        ]
         : [
-            {
-              action: isDraft ? 'Draft Created' : 'Record Created',
-              user: currentUser,
-              role: 'Field Data Collector',
-              timestamp: now,
-              notes: 'Initial record saved.'
-            }
-          ]
+          {
+            action: isDraft ? 'Draft Created' : 'Record Created',
+            user: currentUser,
+            role: 'Field Data Collector',
+            timestamp: now,
+            notes: 'Initial record saved.'
+          }
+        ]
     };
 
     let updated;

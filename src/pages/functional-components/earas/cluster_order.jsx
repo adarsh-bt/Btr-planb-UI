@@ -34,7 +34,7 @@ function ClusterSeatMap({ zoneId }) {
   const BASE_URL = mainapi.BTR_API;
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = authservice.gettoken();
     const zoneId = authservice.getrole() === 'Field Data Collector'
       ? authservice.getzone()
       : zoneId;

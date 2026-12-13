@@ -581,7 +581,7 @@ const ClusterFormUI = () => {
         setLoadingApiCrops(true);
 
         try {
-            const token = localStorage.getItem('token');
+            const token = authservice.gettoken();
 
             const response = await fetch(
                 `${BASE_URL}/btr-service/crop-assignment-trail/${clusterId}/cce-crops`,
@@ -610,7 +610,7 @@ const ClusterFormUI = () => {
         if (!targetClusterId) return;
         setLoadingNucDetails(true);
         try {
-            const token = localStorage.getItem('token') || authservice.gettoken();
+            const token = authservice.gettoken();
             const response = await fetch(
                 `${BASE_URL}/earas-form1-entry/nuc-details/label-area/fetch-by-clusterId/${targetClusterId}`,
                 {
@@ -820,7 +820,7 @@ const ClusterFormUI = () => {
         if (!id) return;
         setLoading(true);
         try {
-            const token = localStorage.getItem('token');
+            const token = authservice.gettoken();
 
             const response = await fetch(`${BASE_URL}/btr-service/key-plots/get-keyplot/${id}`, {
                 headers: {
@@ -1346,7 +1346,7 @@ const ClusterFormUI = () => {
 
             // Get required data with proper validation
             const zoneId = localStorage.getItem("activeZone");
-            const token = localStorage.getItem('token');
+            const token = authservice.gettoken();
 
             if (!zoneId) {
                 throw new Error('Zone ID not found. Please select an active zone.');

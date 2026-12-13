@@ -1,13 +1,14 @@
 // src/api/FormService.js
 import axios from 'axios';
 import mainapi from 'api/mainapi';
+import authservice from 'pages/authentication/services/authservice';
 
 class FormService {
   static FORM_URL = mainapi.FORM_API;
 
   // hard‑coded zoneId = 5
   static async fetchAvailableCcePlots() {
-    const token  = localStorage.getItem('token');
+    const token = authservice.gettoken();
     const zoneId = 5;
 
     try {

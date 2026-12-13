@@ -68,7 +68,7 @@ const Form5 = () => {
     const fetchTableData = async () => {
       try {
         setIsLoading(true);
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         const zoneid = authservice.getzone();
 
         if (!zoneid) {

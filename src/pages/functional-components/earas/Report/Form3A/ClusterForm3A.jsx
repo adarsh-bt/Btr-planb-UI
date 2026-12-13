@@ -260,7 +260,7 @@ const ClusterForm3A = () => {
       setLoading(true);
       setError(null);
       try {
-        const token = localStorage.getItem('token');
+        const token = AuthService.gettoken();
         if (!token) throw new Error('Authorization token missing');
         const headers = { Authorization: `Bearer ${token}` };
 

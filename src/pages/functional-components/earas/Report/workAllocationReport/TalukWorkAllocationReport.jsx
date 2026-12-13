@@ -84,9 +84,7 @@ const UI_COLORS = {
 const HEADER_ROW_HEIGHT = 48;
 
 const authHeader = () => {
-  const token = AuthService.gettoken
-    ? AuthService.gettoken()
-    : localStorage.getItem('token');
+  const token = AuthService.gettoken();
 
   if (!token) {
     throw new Error(

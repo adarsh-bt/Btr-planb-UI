@@ -7,7 +7,7 @@ export default function PermissionsLoader({ children }) {
 
   useEffect(() => {
     if (!permissions) {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       if (token) {
         setLoading(true);
         authservice.fetchPermissions(token)

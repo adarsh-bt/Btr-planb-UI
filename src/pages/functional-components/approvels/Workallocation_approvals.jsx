@@ -225,7 +225,7 @@ function WorkallocationsApprovals() {
     try {
       if (!selectedApproval) return;
 
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const userId = authservice.userid();
 
       const requestBody = {

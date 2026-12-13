@@ -323,7 +323,7 @@ function WorkAllocationForm() {
   useEffect(() => {
     const fetchClusterLimit = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         const response = await api.get(`${BASE_URL}/btr-service/admin-manage/Cluster-limits`, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -557,7 +557,7 @@ function WorkAllocationForm() {
 
     setIsSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const user_id = authservice.userid();
 
       const requestBody = {
@@ -603,7 +603,7 @@ function WorkAllocationForm() {
 
     setIsSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const user_id = authservice.userid();
 
       const requestBody = {
@@ -934,7 +934,7 @@ function WorkAllocationForm() {
     setIsSubmitting(true);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const rowsToSave = buildRowsToSave();
 
       const response = await fetch(`${BASE_URL}/btr-service/btr-api/work-allocation-submit`, {
@@ -984,7 +984,7 @@ function WorkAllocationForm() {
     setIsSubmitting(true);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const rowsToSave = buildRowsToSave();
 
       const response = await fetch(`${BASE_URL}/btr-service/btr-api/work-allocation-save`, {
@@ -1023,7 +1023,7 @@ function WorkAllocationForm() {
 
     setIsSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
 
       const requestBody = {
         approvalLogId: approvalLogId,

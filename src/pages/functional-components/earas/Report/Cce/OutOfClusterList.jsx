@@ -173,7 +173,7 @@ const OutOfClusterList = ({ zoneId }) => {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${authservice.gettoken()}`,
         },
       });
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);

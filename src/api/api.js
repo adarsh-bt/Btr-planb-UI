@@ -1,6 +1,7 @@
 import axios from 'axios';
 import mainapi from './mainapi';
 import Swal from 'sweetalert2';
+import AuthService from 'pages/authentication/services/authservice';
 
 // ✅ Create instance
 const api = axios.create({
@@ -14,7 +15,7 @@ let isRedirecting = false;
 // ================= REQUEST =================
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     if (token && !config.skipAuth) {
       config.headers.Authorization = `Bearer ${token}`;

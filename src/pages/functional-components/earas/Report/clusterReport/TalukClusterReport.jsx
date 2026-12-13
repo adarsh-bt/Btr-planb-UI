@@ -315,7 +315,7 @@ function TalukClusterReport() {
 
   const fetchMasterTaluks = async (districtId) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       if (!token) return;
 
       const response = await api.get(`${BASE_URL}/btr-service/btr-api/taluks?distId=${districtId}`);
@@ -357,7 +357,7 @@ function TalukClusterReport() {
     const activeAgriYear = overrides.agriYear || getAgriYearString();
 
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       if (!token) throw new Error('Authorization token missing');
 
       const params = new URLSearchParams();
@@ -1185,26 +1185,26 @@ function TalukClusterReport() {
                 (filterType === 'single' && singleMonth !== getDefaultMonth(agriYearMonths.current)) ||
                 seasonTab !== 'ALL' ||
                 searchTerm) && (
-                <Box sx={{ mt: { xs: 1, lg: 2.5 }, ml: { lg: 'auto' } }}>
-                  <Button
-                    variant="outlined"
-                    onClick={handleClearFilters}
-                    startIcon={<ClearIcon />}
-                    size="small"
-                    sx={{
-                      height: 40,
-                      borderRadius: 2,
-                      borderColor: alpha(themeColor, 0.3),
-                      color: themeColor,
-                      textTransform: 'none',
-                      fontWeight: 600,
-                      '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
-                    }}
-                  >
-                    Reset Filters
-                  </Button>
-                </Box>
-              )}
+                  <Box sx={{ mt: { xs: 1, lg: 2.5 }, ml: { lg: 'auto' } }}>
+                    <Button
+                      variant="outlined"
+                      onClick={handleClearFilters}
+                      startIcon={<ClearIcon />}
+                      size="small"
+                      sx={{
+                        height: 40,
+                        borderRadius: 2,
+                        borderColor: alpha(themeColor, 0.3),
+                        color: themeColor,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
+                      }}
+                    >
+                      Reset Filters
+                    </Button>
+                  </Box>
+                )}
             </Stack>
 
             {stats.taluksWithoutData > 0 && !loading && (

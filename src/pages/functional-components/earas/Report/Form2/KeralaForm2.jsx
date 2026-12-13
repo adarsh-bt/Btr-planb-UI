@@ -259,7 +259,7 @@ const KeralaForm2 = () => {
       setLoading(true);
       setError(null);
       try {
-        const token = localStorage.getItem('token');
+        const token = AuthService.gettoken();
         if (!token) throw new Error('Authorization token missing');
         const headers = { Authorization: `Bearer ${token}` };
         console.log(`${BASE_URL}/earas-form1-entry/api/progress-report/district-wise?agriYear=${agriculturalYear}`)
@@ -943,346 +943,346 @@ const KeralaForm2 = () => {
           >
             {/* Land Utilization Tab */}
             <Box role="tabpanel" hidden={activeTab !== 0} sx={{ p: 0 }}>
-            {activeTab === 0 && (
-              <TableContainer sx={{ maxHeight: 600, overflowX: 'auto' }}>
-                <Table stickyHeader size="small" sx={{ minWidth: 2000 }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell
-                        sx={{
-                          backgroundColor: themeColor,
-                          color: 'white',
-                          fontWeight: 700,
-                          whiteSpace: 'nowrap',
-                          minWidth: 60,
-                          py: 1.5,
-                          textAlign: 'center'
-                        }}
-                      >
-                        #
-                      </TableCell>
-                      {landUtilizationColumns.map((col) => {
-                        const active = isColumnActive(col);
-                        return (
-                          <TableCell
-                            key={col.id}
-                            align={col.align}
-                            sx={{
-                              backgroundColor: themeColor,
-                              color: active ? 'white' : alpha('#ffffff', 0.5),
-                              fontWeight: 700,
-                              whiteSpace: 'nowrap',
-                              minWidth: col.minWidth,
-                              py: 1.5
-                            }}
-                          >
-                            {col.label}
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {filteredDistrictData.length > 0 ? (
-                      filteredDistrictData.map((row, index) => {
-                        const clickable = row.districtId != null;
-                        const hasData = hasDistrictData(row);
-                        const serialNumber = index + 1;
-
-                        return (
-                          <TableRow
-                            key={index}
-                            hover={clickable}
-                            onClick={() => handleDistrictClick(row.district, row.districtId, 0)}
-                            sx={{
-                              cursor: clickable ? 'pointer' : 'default',
-                              '&:hover': clickable
-                                ? {
-                                  backgroundColor: alpha(themeColor, 0.08),
-                                  transition: '0.2s'
-                                }
-                                : undefined,
-                              ...(!hasData && clickable && {
-                                backgroundColor: alpha('#ff9800', 0.03),
-                                '&:hover': { backgroundColor: alpha('#ff9800', 0.08) }
-                              })
-                            }}
-                          >
-                            <TableCell align="center">
-                              <Typography variant="body2" color="text.secondary" fontWeight={500}>
-                                {serialNumber}
-                              </Typography>
-                            </TableCell>
-                            {landUtilizationColumns.map((col) => {
-                              if (col.id === 'district') {
-                                return (
-                                  <TableCell key={col.id} align="left">
-                                    <Stack direction="row" spacing={1} alignItems="center">
-                                      <Chip
-                                        label={row.district}
-                                        size="small"
-                                        sx={{
-                                          backgroundColor: hasData ? alpha(themeColor, 0.1) : alpha('#ff9800', 0.1),
-                                          color: hasData ? themeColor : '#e65100',
-                                          fontWeight: 500,
-                                          borderRadius: 1.5,
-                                          '&:hover': clickable ? { backgroundColor: hasData ? alpha(themeColor, 0.2) : alpha('#ff9800', 0.2) } : undefined
-                                        }}
-                                      />
-                                      {!hasData && clickable && (
-                                        <Chip
-                                          label="No Data"
-                                          size="small"
-                                          sx={{
-                                            height: 18,
-                                            fontSize: '0.6rem',
-                                            bgcolor: alpha('#ff9800', 0.15),
-                                            color: '#e65100',
-                                            fontWeight: 600
-                                          }}
-                                        />
-                                      )}
-                                    </Stack>
-                                  </TableCell>
-                                );
-                              }
-                              const active = isColumnActive(col);
-                              const value = row[col.id] || 0;
-                              return (
-                                <TableCell
-                                  key={col.id}
-                                  align="right"
-                                  sx={{
-                                    ...numericCellSx,
-                                    color: active && hasData ? 'inherit' : 'text.disabled'
-                                  }}
-                                >
-                                  {active && hasData ? formatNumber(value) : '—'}
-                                </TableCell>
-                              );
-                            })}
-                          </TableRow>
-                        );
-                      })
-                    ) : (
+              {activeTab === 0 && (
+                <TableContainer sx={{ maxHeight: 600, overflowX: 'auto' }}>
+                  <Table stickyHeader size="small" sx={{ minWidth: 2000 }}>
+                    <TableHead>
                       <TableRow>
-                        <TableCell colSpan={landUtilizationColumns.length + 1} align="center" sx={{ py: 6 }}>
-                          <Typography color="text.secondary">No data available</Typography>
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    {/* Total Row */}
-                    {districtData.length > 0 && (
-                      <TableRow sx={{ backgroundColor: alpha(themeColor, 0.08) }}>
-                        <TableCell align="center" sx={{ fontWeight: 700, color: themeColor }}>
-                          T
+                        <TableCell
+                          sx={{
+                            backgroundColor: themeColor,
+                            color: 'white',
+                            fontWeight: 700,
+                            whiteSpace: 'nowrap',
+                            minWidth: 60,
+                            py: 1.5,
+                            textAlign: 'center'
+                          }}
+                        >
+                          #
                         </TableCell>
                         {landUtilizationColumns.map((col) => {
-                          if (col.id === 'district') {
-                            return (
-                              <TableCell key={col.id} align="left" sx={{ fontWeight: 700, color: themeColor }}>
-                                TOTAL
-                              </TableCell>
-                            );
-                          }
                           const active = isColumnActive(col);
                           return (
                             <TableCell
                               key={col.id}
-                              align="right"
+                              align={col.align}
                               sx={{
-                                ...numericCellSx,
+                                backgroundColor: themeColor,
+                                color: active ? 'white' : alpha('#ffffff', 0.5),
                                 fontWeight: 700,
-                                color: active ? 'inherit' : 'text.disabled'
+                                whiteSpace: 'nowrap',
+                                minWidth: col.minWidth,
+                                py: 1.5
                               }}
                             >
-                              {active ? formatNumber(landUtilizationTotals[col.id]) : '—'}
+                              {col.label}
                             </TableCell>
                           );
                         })}
                       </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </Box>
-
-          {/* Irrigation Details Tab */}
-          <Box role="tabpanel" hidden={activeTab !== 1} sx={{ p: 0 }}>
-            {activeTab === 1 && (
-              <TableContainer sx={{ maxHeight: 600, overflowX: 'auto' }}>
-                <Table stickyHeader size="small" sx={{ minWidth: 1200 }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell
-                        rowSpan={3}
-                        align="left"
-                        sx={{
-                          backgroundColor: themeColor,
-                          color: 'white',
-                          fontWeight: 700,
-                          verticalAlign: 'middle',
-                          minWidth: 150
-                        }}
-                      >
-                        District
-                      </TableCell>
-                      <TableCell
-                        colSpan={irrigationSources.length || 1}
-                        align="center"
-                        sx={{
-                          backgroundColor: themeColor,
-                          color: 'white',
-                          fontWeight: 700
-                        }}
-                      >
-                        Source Type
-                      </TableCell>
-                    </TableRow>
-                    <TableRow>
-                      {irrigationSources.map((source) => (
-                        <TableCell
-                          key={source.sourceId}
-                          align="center"
-                          sx={{
-                            backgroundColor: alpha(themeColor, 0.85),
-                            color: isSourceActive(source.sourceId) ? 'white' : alpha('#ffffff', 0.5),
-                            fontWeight: 600,
-                            minWidth: 150,
-                            whiteSpace: 'nowrap'
-                          }}
-                        >
-                          {source.sourceName}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                    <TableRow>
-                      {irrigationSources.map((source) => (
-                        <TableCell
-                          key={source.sourceId}
-                          align="center"
-                          sx={{
-                            backgroundColor: alpha(themeColor, 0.7),
-                            color: isSourceActive(source.sourceId) ? 'white' : alpha('#ffffff', 0.5),
-                            fontWeight: 600
-                          }}
-                        >
-                          Count | Area (Ha)
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {filteredIrrigationRows.length > 0 ? (
-                      <>
-                        {filteredIrrigationRows.map((row, index) => {
+                    </TableHead>
+                    <TableBody>
+                      {filteredDistrictData.length > 0 ? (
+                        filteredDistrictData.map((row, index) => {
                           const clickable = row.districtId != null;
-                          const hasData = Object.keys(row.byId).length > 0;
+                          const hasData = hasDistrictData(row);
                           const serialNumber = index + 1;
 
                           return (
                             <TableRow
-                              key={row.districtId ?? row.district}
+                              key={index}
                               hover={clickable}
-                              onClick={() => handleDistrictClick(row.district, row.districtId, 1)}
+                              onClick={() => handleDistrictClick(row.district, row.districtId, 0)}
                               sx={{
                                 cursor: clickable ? 'pointer' : 'default',
-                                '&:hover': clickable ? { backgroundColor: alpha(themeColor, 0.08) } : undefined,
+                                '&:hover': clickable
+                                  ? {
+                                    backgroundColor: alpha(themeColor, 0.08),
+                                    transition: '0.2s'
+                                  }
+                                  : undefined,
                                 ...(!hasData && clickable && {
                                   backgroundColor: alpha('#ff9800', 0.03),
                                   '&:hover': { backgroundColor: alpha('#ff9800', 0.08) }
                                 })
                               }}
                             >
-                              <TableCell align="left">
-                                <Stack direction="row" spacing={1} alignItems="center">
-                                  <Typography variant="body2" color="text.secondary" fontWeight={500} sx={{ mr: 1 }}>
-                                    {serialNumber}
-                                  </Typography>
-                                  <Chip
-                                    label={row.district}
-                                    size="small"
-                                    sx={{
-                                      backgroundColor: hasData ? alpha(themeColor, 0.1) : alpha('#ff9800', 0.1),
-                                      color: hasData ? themeColor : '#e65100',
-                                      fontWeight: 500,
-                                      '&:hover': clickable ? { backgroundColor: hasData ? alpha(themeColor, 0.2) : alpha('#ff9800', 0.2) } : undefined
-                                    }}
-                                  />
-                                  {!hasData && clickable && (
-                                    <Chip
-                                      label="No Data"
-                                      size="small"
-                                      sx={{
-                                        height: 18,
-                                        fontSize: '0.6rem',
-                                        bgcolor: alpha('#ff9800', 0.15),
-                                        color: '#e65100',
-                                        fontWeight: 600
-                                      }}
-                                    />
-                                  )}
-                                </Stack>
+                              <TableCell align="center">
+                                <Typography variant="body2" color="text.secondary" fontWeight={500}>
+                                  {serialNumber}
+                                </Typography>
                               </TableCell>
-                              {irrigationSources.map((source) => {
-                                const active = isSourceActive(source.sourceId);
-                                const cell = row.byId[source.sourceId];
+                              {landUtilizationColumns.map((col) => {
+                                if (col.id === 'district') {
+                                  return (
+                                    <TableCell key={col.id} align="left">
+                                      <Stack direction="row" spacing={1} alignItems="center">
+                                        <Chip
+                                          label={row.district}
+                                          size="small"
+                                          sx={{
+                                            backgroundColor: hasData ? alpha(themeColor, 0.1) : alpha('#ff9800', 0.1),
+                                            color: hasData ? themeColor : '#e65100',
+                                            fontWeight: 500,
+                                            borderRadius: 1.5,
+                                            '&:hover': clickable ? { backgroundColor: hasData ? alpha(themeColor, 0.2) : alpha('#ff9800', 0.2) } : undefined
+                                          }}
+                                        />
+                                        {!hasData && clickable && (
+                                          <Chip
+                                            label="No Data"
+                                            size="small"
+                                            sx={{
+                                              height: 18,
+                                              fontSize: '0.6rem',
+                                              bgcolor: alpha('#ff9800', 0.15),
+                                              color: '#e65100',
+                                              fontWeight: 600
+                                            }}
+                                          />
+                                        )}
+                                      </Stack>
+                                    </TableCell>
+                                  );
+                                }
+                                const active = isColumnActive(col);
+                                const value = row[col.id] || 0;
                                 return (
                                   <TableCell
-                                    key={source.sourceId}
-                                    align="center"
+                                    key={col.id}
+                                    align="right"
                                     sx={{
                                       ...numericCellSx,
                                       color: active && hasData ? 'inherit' : 'text.disabled'
                                     }}
                                   >
-                                    {active && hasData ? (cell ? `${cell.count} | ${formatNumber(cell.area)}` : '—') : '—'}
+                                    {active && hasData ? formatNumber(value) : '—'}
                                   </TableCell>
                                 );
                               })}
                             </TableRow>
                           );
-                        })}
-                        {/* Total Row */}
-                        <TableRow sx={{ backgroundColor: alpha(themeColor, 0.08) }}>
-                          <TableCell align="left" sx={{ fontWeight: 700, color: themeColor }}>
-                            TOTAL
+                        })
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={landUtilizationColumns.length + 1} align="center" sx={{ py: 6 }}>
+                            <Typography color="text.secondary">No data available</Typography>
                           </TableCell>
-                          {irrigationSources.map((source) => {
-                            const active = isSourceActive(source.sourceId);
-                            const t = irrigationTotals[source.sourceId] || { count: 0, area: 0 };
+                        </TableRow>
+                      )}
+                      {/* Total Row */}
+                      {districtData.length > 0 && (
+                        <TableRow sx={{ backgroundColor: alpha(themeColor, 0.08) }}>
+                          <TableCell align="center" sx={{ fontWeight: 700, color: themeColor }}>
+                            T
+                          </TableCell>
+                          {landUtilizationColumns.map((col) => {
+                            if (col.id === 'district') {
+                              return (
+                                <TableCell key={col.id} align="left" sx={{ fontWeight: 700, color: themeColor }}>
+                                  TOTAL
+                                </TableCell>
+                              );
+                            }
+                            const active = isColumnActive(col);
                             return (
                               <TableCell
-                                key={source.sourceId}
-                                align="center"
+                                key={col.id}
+                                align="right"
                                 sx={{
                                   ...numericCellSx,
                                   fontWeight: 700,
                                   color: active ? 'inherit' : 'text.disabled'
                                 }}
                               >
-                                {active ? `${t.count} | ${formatNumber(t.area)}` : '—'}
+                                {active ? formatNumber(landUtilizationTotals[col.id]) : '—'}
                               </TableCell>
                             );
                           })}
                         </TableRow>
-                      </>
-                    ) : (
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+            </Box>
+
+            {/* Irrigation Details Tab */}
+            <Box role="tabpanel" hidden={activeTab !== 1} sx={{ p: 0 }}>
+              {activeTab === 1 && (
+                <TableContainer sx={{ maxHeight: 600, overflowX: 'auto' }}>
+                  <Table stickyHeader size="small" sx={{ minWidth: 1200 }}>
+                    <TableHead>
                       <TableRow>
-                        <TableCell colSpan={(irrigationSources.length || 1) + 1} align="center" sx={{ py: 6 }}>
-                          <Typography color="text.secondary">No data available</Typography>
+                        <TableCell
+                          rowSpan={3}
+                          align="left"
+                          sx={{
+                            backgroundColor: themeColor,
+                            color: 'white',
+                            fontWeight: 700,
+                            verticalAlign: 'middle',
+                            minWidth: 150
+                          }}
+                        >
+                          District
+                        </TableCell>
+                        <TableCell
+                          colSpan={irrigationSources.length || 1}
+                          align="center"
+                          sx={{
+                            backgroundColor: themeColor,
+                            color: 'white',
+                            fontWeight: 700
+                          }}
+                        >
+                          Source Type
                         </TableCell>
                       </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </Box>
-        </Paper>
-      </CardContent>
-    </Card>
+                      <TableRow>
+                        {irrigationSources.map((source) => (
+                          <TableCell
+                            key={source.sourceId}
+                            align="center"
+                            sx={{
+                              backgroundColor: alpha(themeColor, 0.85),
+                              color: isSourceActive(source.sourceId) ? 'white' : alpha('#ffffff', 0.5),
+                              fontWeight: 600,
+                              minWidth: 150,
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            {source.sourceName}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                      <TableRow>
+                        {irrigationSources.map((source) => (
+                          <TableCell
+                            key={source.sourceId}
+                            align="center"
+                            sx={{
+                              backgroundColor: alpha(themeColor, 0.7),
+                              color: isSourceActive(source.sourceId) ? 'white' : alpha('#ffffff', 0.5),
+                              fontWeight: 600
+                            }}
+                          >
+                            Count | Area (Ha)
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {filteredIrrigationRows.length > 0 ? (
+                        <>
+                          {filteredIrrigationRows.map((row, index) => {
+                            const clickable = row.districtId != null;
+                            const hasData = Object.keys(row.byId).length > 0;
+                            const serialNumber = index + 1;
+
+                            return (
+                              <TableRow
+                                key={row.districtId ?? row.district}
+                                hover={clickable}
+                                onClick={() => handleDistrictClick(row.district, row.districtId, 1)}
+                                sx={{
+                                  cursor: clickable ? 'pointer' : 'default',
+                                  '&:hover': clickable ? { backgroundColor: alpha(themeColor, 0.08) } : undefined,
+                                  ...(!hasData && clickable && {
+                                    backgroundColor: alpha('#ff9800', 0.03),
+                                    '&:hover': { backgroundColor: alpha('#ff9800', 0.08) }
+                                  })
+                                }}
+                              >
+                                <TableCell align="left">
+                                  <Stack direction="row" spacing={1} alignItems="center">
+                                    <Typography variant="body2" color="text.secondary" fontWeight={500} sx={{ mr: 1 }}>
+                                      {serialNumber}
+                                    </Typography>
+                                    <Chip
+                                      label={row.district}
+                                      size="small"
+                                      sx={{
+                                        backgroundColor: hasData ? alpha(themeColor, 0.1) : alpha('#ff9800', 0.1),
+                                        color: hasData ? themeColor : '#e65100',
+                                        fontWeight: 500,
+                                        '&:hover': clickable ? { backgroundColor: hasData ? alpha(themeColor, 0.2) : alpha('#ff9800', 0.2) } : undefined
+                                      }}
+                                    />
+                                    {!hasData && clickable && (
+                                      <Chip
+                                        label="No Data"
+                                        size="small"
+                                        sx={{
+                                          height: 18,
+                                          fontSize: '0.6rem',
+                                          bgcolor: alpha('#ff9800', 0.15),
+                                          color: '#e65100',
+                                          fontWeight: 600
+                                        }}
+                                      />
+                                    )}
+                                  </Stack>
+                                </TableCell>
+                                {irrigationSources.map((source) => {
+                                  const active = isSourceActive(source.sourceId);
+                                  const cell = row.byId[source.sourceId];
+                                  return (
+                                    <TableCell
+                                      key={source.sourceId}
+                                      align="center"
+                                      sx={{
+                                        ...numericCellSx,
+                                        color: active && hasData ? 'inherit' : 'text.disabled'
+                                      }}
+                                    >
+                                      {active && hasData ? (cell ? `${cell.count} | ${formatNumber(cell.area)}` : '—') : '—'}
+                                    </TableCell>
+                                  );
+                                })}
+                              </TableRow>
+                            );
+                          })}
+                          {/* Total Row */}
+                          <TableRow sx={{ backgroundColor: alpha(themeColor, 0.08) }}>
+                            <TableCell align="left" sx={{ fontWeight: 700, color: themeColor }}>
+                              TOTAL
+                            </TableCell>
+                            {irrigationSources.map((source) => {
+                              const active = isSourceActive(source.sourceId);
+                              const t = irrigationTotals[source.sourceId] || { count: 0, area: 0 };
+                              return (
+                                <TableCell
+                                  key={source.sourceId}
+                                  align="center"
+                                  sx={{
+                                    ...numericCellSx,
+                                    fontWeight: 700,
+                                    color: active ? 'inherit' : 'text.disabled'
+                                  }}
+                                >
+                                  {active ? `${t.count} | ${formatNumber(t.area)}` : '—'}
+                                </TableCell>
+                              );
+                            })}
+                          </TableRow>
+                        </>
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={(irrigationSources.length || 1) + 1} align="center" sx={{ py: 6 }}>
+                            <Typography color="text.secondary">No data available</Typography>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+            </Box>
+          </Paper>
+        </CardContent>
+      </Card>
     </Box >
   );
 };

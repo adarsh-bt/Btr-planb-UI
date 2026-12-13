@@ -82,7 +82,7 @@ const ZoneSettings = () => {
     }, []);
 
     const fetchKeyplotLimits = async () => {
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         try {
             const response = await fetch(`${API_BASE_URL}/btr-service/admin-manage/keyplot-limits`, {
                 method: "GET",
@@ -90,11 +90,11 @@ const ZoneSettings = () => {
             });
             if (!response.ok) { throw new Error("Failed to fetch keyplot limits data."); }
             const data = await response.json();
-            const sortedData = data.sort((a, b) => new Date(b.agriStartYear) - new Date(a.agriStartYear)); 
-            
+            const sortedData = data.sort((a, b) => new Date(b.agriStartYear) - new Date(a.agriStartYear));
+
             const formattedEntries = formatKeyplotData(sortedData);
             setEntries(formattedEntries);
-console.log("Fetched keyplot limits:", formattedEntries);
+            console.log("Fetched keyplot limits:", formattedEntries);
             if (formattedEntries.length > 0) {
                 setKeyplotSize(String(formattedEntries[0].keyplotSize));
             }
@@ -106,7 +106,7 @@ console.log("Fetched keyplot limits:", formattedEntries);
 
     // ⭐ NEW: Fetch Cluster Limits Function
     const fetchClusterLimits = async () => {
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         try {
             const response = await fetch(`${API_BASE_URL}/btr-service/admin-manage/cluster-limits`, {
                 method: "GET",
@@ -114,19 +114,19 @@ console.log("Fetched keyplot limits:", formattedEntries);
             });
             if (!response.ok) { throw new Error("Failed to fetch cluster limits data."); }
             const data = await response.json();
-            const sortedData = data.sort((a, b) => new Date(b.agriStartYear) - new Date(a.agriStartYear)); 
-            
+            const sortedData = data.sort((a, b) => new Date(b.agriStartYear) - new Date(a.agriStartYear));
+
             const formattedEntries = formatClusterData(sortedData);
             setClusterEntries(formattedEntries);
-            
+
             // ⭐ Set initial form state to the latest active limit (assuming the first element is the latest)
-            const latestActive = sortedData.find(item => item.inActive === true); 
+            const latestActive = sortedData.find(item => item.inActive === true);
             if (latestActive) {
                 setMinClusterArea(String(latestActive.clusterMin).replace(/\.0$/, ''));
                 setMaxClusterArea(String(latestActive.clusterMax).replace(/\.0$/, ''));
                 setMeanClusterArea(String(latestActive.tsoLimit).replace(/\.0$/, ''));
             } else if (formattedEntries.length > 0) {
-                 // Fallback to the very latest entry if 'inActive' field isn't reliably true for the current limit
+                // Fallback to the very latest entry if 'inActive' field isn't reliably true for the current limit
                 setMinClusterArea(String(formattedEntries[0].clusterMin).replace(/\.0$/, ''));
                 setMaxClusterArea(String(formattedEntries[0].clusterMax).replace(/\.0$/, ''));
                 setMeanClusterArea(String(formattedEntries[0].tsoLimit).replace(/\.0$/, ''));
@@ -145,7 +145,7 @@ console.log("Fetched keyplot limits:", formattedEntries);
     };
 
     const requestConfirmation = (formType) => {
-        setRemark(''); 
+        setRemark('');
         setPendingAction(formType);
         setDialogOpen(true);
     };
@@ -155,32 +155,32 @@ console.log("Fetched keyplot limits:", formattedEntries);
         setKeyplotSize(value);
         if (keyplotError) { setKeyplotError(''); }
     };
-    
+
     // ⭐ UPDATED: Input handler for Cluster fields - Enforces max 4 digits
     const handleClusterChange = (e, setState) => {
         let value = e.target.value;
-        
+
         // 1. Enforce max length of 4 (as per your keyplot limit/max enter limit request)
-        value = value.slice(0, 4); 
-        
+        value = value.slice(0, 4);
+
         // 2. Remove leading zeros (unless the value is "0")
         if (value.length > 1 && value.startsWith('0')) {
             value = value.substring(1);
         }
-        
+
         setState(value);
         // Clear general error state on change
         setClusterError('');
     };
 
     const confirmSubmission = async (remarkText) => {
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
 
         try {
             let payload = {};
             let url = '';
             let successMessage = '';
-            
+
             if (pendingAction === 'keyplot') {
                 if (!keyplotSize) return;
                 payload = {
@@ -190,13 +190,13 @@ console.log("Fetched keyplot limits:", formattedEntries);
                 };
                 url = `${API_BASE_URL}/btr-service/admin-manage/save-keyplot-limits`;
                 successMessage = "Keyplot limit saved successfully!";
-                
-            } 
+
+            }
             else if (pendingAction === 'cluster') {
                 if (!minClusterArea || !maxClusterArea || !meanClusterArea) return;
-                
+
                 if (!validateClusterForm()) {
-                     throw new Error("Cluster validation failed. Check Min, TSO, and Max values.");
+                    throw new Error("Cluster validation failed. Check Min, TSO, and Max values.");
                 }
 
                 payload = {
@@ -227,24 +227,24 @@ console.log("Fetched keyplot limits:", formattedEntries);
                 let message = "Failed to save limits.";
                 try {
                     const parsed = JSON.parse(errorData);
-                    if (parsed.response) message = parsed.response; 
+                    if (parsed.response) message = parsed.response;
                     else if (parsed.message) message = parsed.message;
-                    
+
                 } catch {
                     message = errorData;
                 }
                 throw new Error(message);
             }
 
-           
-            
+
+
             if (pendingAction === 'keyplot') {
-                await fetchKeyplotLimits(); 
+                await fetchKeyplotLimits();
                 setKeyplotSize('');
             }
             if (pendingAction === 'cluster') {
                 // Refresh list and re-populate with newly saved values
-                await fetchClusterLimits(); 
+                await fetchClusterLimits();
                 // Clear inputs after save, as they will be re-populated by fetchClusterLimits
                 setMinClusterArea('');
                 setMaxClusterArea('');
@@ -281,13 +281,13 @@ console.log("Fetched keyplot limits:", formattedEntries);
             setClusterError("Minimum Cluster Area must be strictly less than TSO Approval Area (Min < TSO).");
             return false;
         }
-        
+
         // 2. TSO must be strictly less than Max (TSO must be greater than Maximum) -> TSO < Max
         if (tso >= max) {
             setClusterError("TSO Approval Area must be strictly less than Maximum Cluster Area (TSO < Max).");
             return false;
         }
-        
+
         // Overall check (min < TSO < max)
         if (!(min < tso && tso < max)) {
             setClusterError("The cluster limits must follow the correct order: Min < TSO < Max.");
@@ -330,7 +330,7 @@ console.log("Fetched keyplot limits:", formattedEntries);
                                 e.preventDefault();
                                 const value = keyplotSize.trim();
                                 setKeyplotError('');
-                                
+
                                 // ... Existing Validations ...
                                 if (value.includes('---')) { setKeyplotError("Keyplot Limit should not contain '---'"); return; }
                                 if (value.startsWith('0') && value.length > 1) { setKeyplotError("Keyplot Limit should not start with 0"); return; }
@@ -420,7 +420,7 @@ console.log("Fetched keyplot limits:", formattedEntries);
                         <Typography variant="h5" fontWeight="bold">
                             Cluster Forming Area Settings
                         </Typography>
-                        <hr style={{marginBottom: '2rem'}}/>
+                        <hr style={{ marginBottom: '2rem' }} />
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
@@ -436,14 +436,14 @@ console.log("Fetched keyplot limits:", formattedEntries);
                                         <Typography variant="h6" color="primary" gutterBottom>
                                             Define Cluster Limits (Max 4 Digits & Min &lt; TSO &lt; Max)
                                         </Typography>
-                                        
+
                                         <Grid container spacing={2} display="flex" justifyContent="center">
                                             <Grid item xs={12} sm={4}>
                                                 <label>Minimum Cluster Area in cents *</label>
                                                 <input
                                                     type="number"
                                                     value={minClusterArea}
-                                                    onChange={(e) => handleClusterChange(e, setMinClusterArea)} 
+                                                    onChange={(e) => handleClusterChange(e, setMinClusterArea)}
                                                     required
                                                     style={{ width: '100%', padding: '10px', borderRadius: '4px', border: `1px solid ${clusterError && minClusterArea >= Number(meanClusterArea) ? 'red' : '#ccc'}`, marginTop: '1rem' }}
                                                 />
@@ -524,14 +524,14 @@ console.log("Fetched keyplot limits:", formattedEntries);
                                                 <td style={tdStyle}>{entry.academicYear}</td>
                                                 <td style={tdStyle}>{entry.date}</td>
                                                 <td style={tdStyle}>{entry.remark}</td>
-                                                <td style={{...tdStyle, fontWeight: entry.inActive === 'Active' ? 'bold' : 'normal' }}>{entry.inActive}</td>
+                                                <td style={{ ...tdStyle, fontWeight: entry.inActive === 'Active' ? 'bold' : 'normal' }}>{entry.inActive}</td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </Box>
                         )}
-                         {clusterEntries.length === 0 && (
+                        {clusterEntries.length === 0 && (
                             <Typography variant="body1" sx={{ mt: 2, color: 'text.secondary' }}>
                                 No cluster limit history available yet.
                             </Typography>
@@ -555,14 +555,14 @@ console.log("Fetched keyplot limits:", formattedEntries);
                             You are about to modify a **critical {pendingAction === 'keyplot' ? 'Keyplot' : 'Cluster Area'} Setting**.
                             This change may affect system-wide limits.
                             Please double-check the entered values and provide a remark explaining the reason for this update.
-                            
+
                             {/* Display the value(s) being confirmed */}
                             {pendingAction === 'keyplot' && (
                                 <Box sx={{ mt: 1, p: 1, border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#f9f9f9' }}>
                                     **New Keyplot Limit:** {keyplotSize}
                                 </Box>
                             )}
-                             {pendingAction === 'cluster' && (
+                            {pendingAction === 'cluster' && (
                                 <Box sx={{ mt: 1, p: 1, border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#f9f9f9' }}>
                                     **Min Cluster:** {minClusterArea} cents, **TSO Limit:** {meanClusterArea} cents, **Max Cluster:** {maxClusterArea} cents
                                 </Box>

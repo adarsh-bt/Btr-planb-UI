@@ -1,10 +1,12 @@
-export const getToken = () => localStorage.getItem('token');
+import AuthService from "pages/authentication/services/authservice";
+
+export const getToken = () => AuthService.gettoken();
 
 export const setToken = (token) => {
-  localStorage.setItem('token', token);
+  localStorage.setItem('tokenss', token);
 };
 
 export const clearAuth = () => {
-  localStorage.removeItem('token');
+  localStorage.removeItem('tokenss');
   localStorage.removeItem('user');
 };

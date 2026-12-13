@@ -23,7 +23,7 @@ class AuthService {
 
       const payload = responseData.payload;
 
-      localStorage.setItem('token', payload.token);
+      localStorage.setItem('tokenss', payload.token);
       localStorage.setItem('user', payload.username);
       localStorage.setItem('des', payload.designation);
       localStorage.setItem('dis', payload.distid);
@@ -143,7 +143,7 @@ class AuthService {
 
   // ================= TOKEN HELPERS =================
   static gettoken() {
-    return localStorage.getItem('token');
+    return localStorage.getItem('tokenss');
   }
 
   static userid() {

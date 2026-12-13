@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import mainapi from 'api/mainapi';
 import LoadingScreen from 'utils/loadingscreen';
+import AuthService from 'pages/authentication/services/authservice';
 
 const BtrClassifyWrapper = () => {
   const navigate = useNavigate();
@@ -12,7 +13,7 @@ const BtrClassifyWrapper = () => {
 
     const determineRoute = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = AuthService.gettoken();
         const zoneId = localStorage.getItem('activeZone');
 
         if (!zoneId) {

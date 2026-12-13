@@ -1,4 +1,5 @@
 import axios from 'axios';
+import AuthService from 'pages/authentication/services/authservice';
 
 // Base API Configuration
 const API_BASE_URL = import.meta.env.VITE_APP_API_URL || 'https://api.agrimonitor.gov.in/v1';
@@ -15,7 +16,7 @@ const axiosInstance = axios.create({
 // Request Interceptor: Attach JWT Token
 axiosInstance.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    const token = AuthService.gettoken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }

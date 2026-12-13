@@ -96,7 +96,7 @@ function ClusterApprovals() {
 
         setLoading(true);
 
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         const agriYear = authservice.agriyear();
         const response = await fetch(
           `${BASE_URL}/user-access/zones/zone_cluster_approvals?page=${page}&size=${rowsPerPage}&agriYear=${agriYear}`,
@@ -222,7 +222,7 @@ function ClusterApprovals() {
     try {
       if (!selectedApproval) return;
 
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const userId = authservice.userid();
 
       const requestBody = {

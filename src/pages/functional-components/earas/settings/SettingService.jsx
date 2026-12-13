@@ -6,9 +6,9 @@ const USER_URL = mainapi.USER_API;
 const BASE_URL = mainapi.USER_API;
 
 const SettingService = {
-  
+
   getAuthHeaders() {
-    const token = localStorage.getItem('token');
+    const token = authservice.gettoken();
     if (!token) throw new Error('No authentication token found. Please login again.');
     return {
       Authorization: `Bearer ${token}`,
@@ -17,7 +17,7 @@ const SettingService = {
   },
 
   // ==================== District Management APIs ====================
-  
+
   async fetchDistricts() {
     try {
       const headers = this.getAuthHeaders();
@@ -137,11 +137,11 @@ const SettingService = {
   },
 
   async toggleDistrictOfficeActive(office) {
-    const updatedOffice = { 
+    const updatedOffice = {
       id: office.id,
       nameEn: office.nameEn,
       distId: office.distId,
-      active: !office.active 
+      active: !office.active
     };
     return this.saveDistrictOffice(updatedOffice);
   },
@@ -535,59 +535,59 @@ const SettingService = {
 
   // ==================== Master Zone Management APIs ====================
 
-async fetchAllMasterZones() {
-  try {
-    const headers = this.getAuthHeaders();
-    const response = await axios.get(
-      `${BASE_URL}/btr-service/admin-manage/getAllMasterZone`,
-      { headers }
-    );
-    return response.data;
-  } catch (err) {
-    if (err.response?.status === 403) {
-      throw new Error('Access denied. You don\'t have permission to view master zones.');
+  async fetchAllMasterZones() {
+    try {
+      const headers = this.getAuthHeaders();
+      const response = await axios.get(
+        `${BASE_URL}/btr-service/admin-manage/getAllMasterZone`,
+        { headers }
+      );
+      return response.data;
+    } catch (err) {
+      if (err.response?.status === 403) {
+        throw new Error('Access denied. You don\'t have permission to view master zones.');
+      }
+      throw new Error(err.response?.data?.message || err.message || 'Failed to fetch master zones');
     }
-    throw new Error(err.response?.data?.message || err.message || 'Failed to fetch master zones');
-  }
-},
+  },
 
-async saveMasterZone(zoneData) {
-  try {
-    const headers = this.getAuthHeaders();
-    const userId = authservice.userid();
-    const payload = {
-      ...zoneData,
-      userId: userId,
-      desTalukId: Number(zoneData.desTalukId),
-      distId: Number(zoneData.distId),
-      btrTypeId: Number(zoneData.btrTypeId),
+  async saveMasterZone(zoneData) {
+    try {
+      const headers = this.getAuthHeaders();
+      const userId = authservice.userid();
+      const payload = {
+        ...zoneData,
+        userId: userId,
+        desTalukId: Number(zoneData.desTalukId),
+        distId: Number(zoneData.distId),
+        btrTypeId: Number(zoneData.btrTypeId),
+      };
+      const response = await axios.post(
+        `${BASE_URL}/btr-service/admin-manage/saveOrUpdateMasterZone`,
+        payload,
+        { headers }
+      );
+      return response.data;
+    } catch (err) {
+      if (err.response?.status === 403) throw new Error('Access denied. You don\'t have permission to modify master zones.');
+      if (err.response?.status === 401) throw new Error('Session expired. Please login again.');
+      if (err.response?.data?.message?.includes('duplicate')) throw new Error('A zone with this name already exists.');
+      throw new Error(err.response?.data?.message || err.message || 'Failed to save master zone');
+    }
+  },
+
+  async toggleMasterZoneActive(zone) {
+    const updatedZone = {
+      zoneId: zone.zoneId,
+      zoneNameEn: zone.zoneNameEn,
+      zoneNameMal: zone.zoneNameMal,
+      desTalukId: zone.desTalukId,
+      distId: zone.distId,
+      btrTypeId: zone.btrTypeId,
+      isActive: !zone.isActive,
     };
-    const response = await axios.post(
-      `${BASE_URL}/btr-service/admin-manage/saveOrUpdateMasterZone`,
-      payload,
-      { headers }
-    );
-    return response.data;
-  } catch (err) {
-    if (err.response?.status === 403) throw new Error('Access denied. You don\'t have permission to modify master zones.');
-    if (err.response?.status === 401) throw new Error('Session expired. Please login again.');
-    if (err.response?.data?.message?.includes('duplicate')) throw new Error('A zone with this name already exists.');
-    throw new Error(err.response?.data?.message || err.message || 'Failed to save master zone');
+    return this.saveMasterZone(updatedZone);
   }
-},
-
-async toggleMasterZoneActive(zone) {
-  const updatedZone = {
-    zoneId: zone.zoneId,
-    zoneNameEn: zone.zoneNameEn,
-    zoneNameMal: zone.zoneNameMal,
-    desTalukId: zone.desTalukId,
-    distId: zone.distId,
-    btrTypeId: zone.btrTypeId,
-    isActive: !zone.isActive,
-  };
-  return this.saveMasterZone(updatedZone);
-}
 
 };
 

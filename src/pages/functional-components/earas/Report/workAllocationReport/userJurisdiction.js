@@ -30,7 +30,7 @@ export const DIRECTORATE_ROLES = [
  * gateway proxies and direct local Spring Boot server environments.
  */
 export async function fetchWorkAllocationApi(endpointPath) {
-  const token = localStorage.getItem('token');
+  const token = AuthService.gettoken();
   const agriYear = AuthService.agriyear() || localStorage.getItem('activeAgriYear') || '2025-2026';
   const BASE_URL = mainapi.BTR_API;
 

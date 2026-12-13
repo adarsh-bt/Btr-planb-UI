@@ -239,7 +239,7 @@ const SignInForm = ({ onForgotPasswordClick, onRegisterClick }) => {
 
                 if (userData.payload && typeof userData.payload.token === 'string') {
                     const { token } = userData.payload;
-                    localStorage.setItem('token', token);
+                    localStorage.setItem('tokenss', token);
 
                     if (rememberMe) {
                         localStorage.setItem('rememberedUsername', username);
@@ -314,7 +314,7 @@ const SignInForm = ({ onForgotPasswordClick, onRegisterClick }) => {
 
             if (userData.payload && typeof userData.payload.token === 'string') {
                 const { token } = userData.payload;
-                localStorage.setItem('token', token);
+                localStorage.setItem('tokenss', token);
 
                 if (rememberMe) {
                     localStorage.setItem('rememberedUsername', username);

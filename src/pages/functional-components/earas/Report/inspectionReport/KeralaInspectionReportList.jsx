@@ -226,7 +226,7 @@ function KeralaInspectionReportList() {
     setError(null);
 
     try {
-      const token = AuthService.gettoken ? AuthService.gettoken() : localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})

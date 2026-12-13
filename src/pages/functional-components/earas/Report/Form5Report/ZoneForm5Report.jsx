@@ -477,7 +477,7 @@ function ZoneForm5Report() {
     setError(null);
 
     try {
-      const token = AuthService.gettoken ? AuthService.gettoken() : localStorage.getItem('token');
+      const token = AuthService.gettoken();
       if (!token) throw new Error('Authorization token missing');
 
       let url = `${BASE_URL}/earas-form1-entry/api/progress-report/cce-summary`;

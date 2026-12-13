@@ -214,7 +214,7 @@ const CceDataView = () => {
     const fetchPlotDetails = async () => {
       setIsPlotDetailsLoading(true);
       setPlotDetailsError(null);
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` })
@@ -252,7 +252,7 @@ const CceDataView = () => {
     const fetchFrameDetails = async () => {
       setIsFrameLoading(true);
       setFrameError(null);
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` })
@@ -294,7 +294,7 @@ const CceDataView = () => {
     const fetchSeedDetailsList = async () => {
       setIsSeedLoading(true);
       setSeedError(null);
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` })
@@ -350,7 +350,7 @@ const CceDataView = () => {
     const fetchCommonDetails = async () => {
       setIsCommonLoading(true);
       setCommonError(null);
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` })
@@ -392,7 +392,7 @@ const CceDataView = () => {
     const fetchIrrigationDetailsList = async () => {
       setIsIrrigationLoading(true);
       setIrrigationError(null);
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` })
@@ -451,7 +451,7 @@ const CceDataView = () => {
     const fetchYieldDetailsList = async () => {
       setIsYieldLoading(true);
       setYieldError(null);
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` })
@@ -510,7 +510,7 @@ const CceDataView = () => {
     const fetchDiseaseDetailsList = async () => {
       setIsDiseaseLoading(true);
       setDiseaseError(null);
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` })
@@ -568,7 +568,7 @@ const CceDataView = () => {
     const fetchImageDetails = async () => {
       setIsImageLoading(true);
       setImageError(null);
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` })
@@ -602,7 +602,7 @@ const CceDataView = () => {
   const [masterCrops, setMasterCrops] = useState([]);
   useEffect(() => {
     const fetchMasterCrops = async () => {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` })
@@ -823,7 +823,7 @@ const CceDataView = () => {
         const firstTreeId = frameDetails.ifTreeThenRandomNo.find((t) => t?.cceDataEntryPerTreeId)?.cceDataEntryPerTreeId;
         if (firstTreeId) {
           try {
-            const token = localStorage.getItem('token');
+            const token = AuthService.gettoken();
             const headers = {
               'Content-Type': 'application/json',
               ...(token && { Authorization: `Bearer ${token}` })
@@ -855,7 +855,7 @@ const CceDataView = () => {
       const resolveUserName = async (userId, fallbackName = 'N/A') => {
         if (!userId) return fallbackName;
         try {
-          const token = localStorage.getItem('token');
+          const token = AuthService.gettoken();
           const headers = {
             'Content-Type': 'application/json',
             ...(token && { Authorization: `Bearer ${token}` })

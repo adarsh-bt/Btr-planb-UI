@@ -1,6 +1,7 @@
 import axios from 'axios';
 import mainapi from 'api/mainapi';
 import api from 'api/api';
+import AuthService from './authservice';
 
 
 const BASE_URL = mainapi.BASE_URL;
@@ -83,7 +84,7 @@ const tourDiaryService = {
   },
   // ✅ Save or Update Advanced Tour
   async saveOrUpdateTour(data) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.post(
@@ -109,7 +110,7 @@ const tourDiaryService = {
   },
   // ✅ Get Advanced Tour By Filter (Month + Year)
   async getAdvancedTourByFilter(userId, month, year) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.get(
@@ -139,7 +140,7 @@ const tourDiaryService = {
 
   // ✅ Delete Advanced Tour
   async deleteAdvancedTour(id) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.delete(
@@ -164,7 +165,7 @@ const tourDiaryService = {
 
   // ✅ Delete Actual Tour
   async deleteActualTour(id) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.delete(
@@ -188,7 +189,7 @@ const tourDiaryService = {
   },
 
   async getActiveHalves() {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.post(
@@ -215,7 +216,7 @@ const tourDiaryService = {
 
   // ✅ Submit Tour Half (Validate/Submit)
   async submitTourHalf(data) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.post(
@@ -287,7 +288,7 @@ const tourDiaryService = {
 
   // ✅ Get admin submission details for a specific user, year, and month for Advanced tour diary
   async getAdminSubmissionDetails(userId, year, month) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.get(
@@ -320,7 +321,7 @@ const tourDiaryService = {
 
   // ✅ Submit admin approval for a submission (first half or second half)
   async submitAdminApproval(payload) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.post(
@@ -384,7 +385,7 @@ const tourDiaryService = {
 
   // In tourDiaryService.js, update the getAssignedZones method
   async getAssignedZones(userId) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     if (!token) {
       console.error("No token found");
@@ -450,7 +451,7 @@ const tourDiaryService = {
   },
   // Add this method to tourDiaryService for updating SYSTEM entries
   async updateSystemTourEntry(data) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.post(
@@ -476,7 +477,7 @@ const tourDiaryService = {
 
   // Add this method to your tourDiaryService object
   async saveOrUpdateManualEntry(data) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.post(
@@ -501,7 +502,7 @@ const tourDiaryService = {
   },
 
   async getAdvanceTourByDate(userId, date) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
     try {
       const response = await axios.get(
         `${BASE_URL}/tour-diary/api/advanced-tour/advance-tour-by-date?userId=${userId}&date=${date}`,
@@ -546,7 +547,7 @@ const tourDiaryService = {
   },
   // Add this method to your tourDiaryService object
   async submitFullMonth(userId, month, year, zoneId, submitId = null, isPartialSubmission = false, partialSubmissionRemark = "") {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
     console.log(userId, month, year, zoneId, submitId, isPartialSubmission, partialSubmissionRemark, "submitFullMonth")
     try {
       const response = await axios.post(
@@ -598,7 +599,7 @@ const tourDiaryService = {
 
   // Get full year view with month statuses
   async getFullYearView(userId, year) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
     console.log(year, "fullYearView", userId)
     try {
       const response = await api.get(
@@ -616,7 +617,7 @@ const tourDiaryService = {
 
   // Approve full month submission
   async approveFullMonth(fullMonthId, adminId, adminRemark, adminStatus) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.post(
@@ -642,7 +643,7 @@ const tourDiaryService = {
   },
 
   async getSubmissionView(userId, year) {
-    const token = localStorage.getItem('token');
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.get(

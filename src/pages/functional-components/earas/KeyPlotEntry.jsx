@@ -233,7 +233,7 @@ const KeyPlotEntry = () => {
       ];
 
       try {
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         if (!token) {
           throw new Error("No token found, please log in again.");
         }
@@ -538,7 +538,7 @@ const KeyPlotEntry = () => {
   //   if (!savedZone) return;
 
   //   try {
-  //     const token = localStorage.getItem('token');
+  //     const token = authservice.gettoken();
   //     const res = await fetch(
   //       `${BASE_URL}/btr-service/api/keyplots/limit-status/${savedZone}`,
   //       {
@@ -653,7 +653,7 @@ const KeyPlotEntry = () => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+            'Authorization': `Bearer ${authservice.gettoken()}`,
           },
           body: JSON.stringify(payload),
         }
@@ -776,7 +776,7 @@ const KeyPlotEntry = () => {
     }
 
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const zoneId = authservice.getzone();
       const villageData = villageInfoMap.get(row.village);
 

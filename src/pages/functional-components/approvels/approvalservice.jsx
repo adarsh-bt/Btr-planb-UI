@@ -11,7 +11,7 @@ class approvalservice {
 
   static async superadmin_approval() {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.get(
         `${approvalservice.USER_URL}/user-access/super-admin/fetch-all`,
 
@@ -32,7 +32,7 @@ class approvalservice {
 
   static async itadmin_approval() {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.get(
         `${approvalservice.USER_URL}/user-access/api/it-admin/fetch-all`,
 
@@ -52,7 +52,7 @@ class approvalservice {
 
   static async districtadmin_approval() {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.get(
         `${approvalservice.USER_URL}/user-access/district-admin/fetch-all`,
 
@@ -73,7 +73,7 @@ class approvalservice {
 
   static async tsoadmin_roleassign() {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.get(
         `${approvalservice.USER_URL}/user-access/tso-admin/fetch-all`,
 
@@ -93,7 +93,7 @@ class approvalservice {
 
   static async saveSuperadminApproval(payload) {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.post(
         `${approvalservice.USER_URL}/user-access/super-admin/save-approvals`,
         payload, // Send payload as the body
@@ -114,7 +114,7 @@ class approvalservice {
 
   static async saveItadminApproval(payload) {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.post(
         `${approvalservice.USER_URL}/user-access/api/it-admin/save-approvals`,
         payload, // Send payload as the body
@@ -134,7 +134,7 @@ class approvalservice {
 
   static async saveDisApproval(payload) {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
 
       const response = await axios.post(
         `${approvalservice.USER_URL}/user-access/district-admin/save-approvals`,
@@ -156,7 +156,7 @@ class approvalservice {
 
   static async saveTsoRolesAssign(payload) {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.post(
         `${approvalservice.USER_URL}/user-access/tso-admin/save-role-assign`,
         payload, // Send payload as the body
@@ -179,7 +179,7 @@ class approvalservice {
 
   static async allroles() {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.get(`${approvalservice.USER_URL}/user-access/api/user-approval/fetch/roles`, {
         headers: {
           Authorization: `Bearer ${token}` // Ensure token is included
@@ -196,7 +196,7 @@ class approvalservice {
 
   static async allschmes() {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
 
       const response = await axios.get(`${approvalservice.USER_URL}/user-access/api/user-approval/fetch/schemes`, {
         headers: {
@@ -213,7 +213,7 @@ class approvalservice {
 
   static async allrolesBySchems(schemeId) {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.get(`${approvalservice.USER_URL}/user-access/api/user-approval/fetch/schemes/${schemeId}/roles`, {
         headers: {
           Authorization: `Bearer ${token}` // Ensure token is included
@@ -230,14 +230,14 @@ class approvalservice {
 
   static async selectedrolesBySchems(schemeId) {
     try {
-      const token = localStorage.getItem('token');
-      console.log("sssss  >>   " + schemeId)
+      const token = authservice.gettoken();
+
       const response = await api.get(`${approvalservice.USER_URL}/user-access/api/user-approval/fetch/schemes/${schemeId}/roles`, {
         headers: {
           Authorization: `Bearer ${token}` // Ensure token is included
         }
       });
-      console.log(">>>  " + response)
+
       return response.data; // Return response data on success
     } catch (err) {
       return {
@@ -252,7 +252,7 @@ class approvalservice {
   static async zoneslist(officeType, officeId) {
     // console.log("okk")
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
 
       const response = await axios.get(
         `${approvalservice.BTR_URL}/btr-service/btr-api/zones/${officeType}/${officeId}`
@@ -273,7 +273,7 @@ class approvalservice {
 
   static async zone_save(zoneId, user_id, assigner_id) {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.post(
         `${approvalservice.BTR_URL}/btr-service/btr-api/assigned-zone-save`,
         { user_id, zoneId, assigner_id },

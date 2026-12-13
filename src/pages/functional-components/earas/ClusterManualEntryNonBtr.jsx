@@ -198,7 +198,7 @@ const ClusterManualEntryNonBtr = () => {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': `Bearer ${localStorage.getItem('token')}`,
+              'Authorization': `Bearer ${authservice.gettoken()}`,
             },
           }
         );
@@ -394,7 +394,7 @@ const ClusterManualEntryNonBtr = () => {
     if (!clusterId) return;
     setLoadingApiCrops(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/crop-assignment-trail/${clusterId}/cce-crops`,
         {
@@ -419,7 +419,7 @@ const ClusterManualEntryNonBtr = () => {
     if (!targetClusterId) return;
     setLoadingNucDetails(true);
     try {
-      const token = localStorage.getItem('token') || authservice.gettoken();
+      const token = authservice.gettoken();
       const response = await fetch(
         `${BASE_URL}/earas-form1-entry/nuc-details/label-area/fetch-by-clusterId/${targetClusterId}`,
         {
@@ -606,7 +606,7 @@ const ClusterManualEntryNonBtr = () => {
     if (!id) return;
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await fetch(`${BASE_URL}/btr-service/key-plots/get-keyplot/${id}`, {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -1336,7 +1336,7 @@ const ClusterManualEntryNonBtr = () => {
       }
 
       const zoneId = localStorage.getItem("activeZone");
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       if (!zoneId) {
         throw new Error('Zone ID not found. Please select an active zone.');
       }

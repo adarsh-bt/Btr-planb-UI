@@ -355,7 +355,7 @@ function Form1Status() {
     try {
       setSubmitting(true);
 
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const approverId = authservice.userid();
       const ids = buildIdentifiers(selectedRequest);
 

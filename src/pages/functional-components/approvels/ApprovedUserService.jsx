@@ -1,5 +1,6 @@
 import axios from 'axios';
 import mainapi from 'api/mainapi';
+import AuthService from 'pages/authentication/services/authservice';
 // Create service class with proper export
 class ApprovedUserService {
   static USER_URL = mainapi.USER_API;
@@ -29,7 +30,7 @@ class ApprovedUserService {
   // Fetch IT admin approved users
   static async fetchITAdminApprovedUsers() {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.get(`${ApprovedUserService.USER_URL}/user-access/it-admin/fetch-approved-users`, {
         headers: {
           Authorization: `Bearer ${token}`
@@ -46,7 +47,7 @@ class ApprovedUserService {
 
   static async changeEmail(data) {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
 
       const response = await axios.post(
         `${ApprovedUserService.USER_URL}/user-access/api/it-admin/change-email`,
@@ -71,7 +72,7 @@ class ApprovedUserService {
   // Fetch Super admin approved users
   static async fetchSuperAdminApprovedUsers() {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.get(`${ApprovedUserService.USER_URL}/user-access/super-admin/fetch-approved-users`, {
         headers: {
           Authorization: `Bearer ${token}`
@@ -88,7 +89,7 @@ class ApprovedUserService {
   // Fetch district admin approved users
   static async fetchDistrictAdminApprovedUsers() {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.get(`${ApprovedUserService.USER_URL}/user-access/district-admin/fetch-approved-users`, {
         headers: {
           Authorization: `Bearer ${token}`
@@ -106,7 +107,7 @@ class ApprovedUserService {
 
   static async fetchTalukAdminApprovedUsers() {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.get(`${ApprovedUserService.USER_URL}/user-access/tso-admin/fetch-approved-users`, {
         headers: {
           Authorization: `Bearer ${token}`
@@ -125,7 +126,7 @@ class ApprovedUserService {
   static async fetchUserById(userId) {
     try {
       // const userId = '95a816d1-e16a-4fc5-8353-9be4d555bf8a';
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
 
       // const userId = "44b2a345-b9c5-429f-8f66-52830f1962c8"
       const response = await axios.get(`${ApprovedUserService.USER_URL}/user-access/api/user-manage/fetch-by-id/${userId}`, {
@@ -144,7 +145,7 @@ class ApprovedUserService {
   // Update user designation
   static async updateUserDesignation(userId, designationId) {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.post(
         `${ApprovedUserService.USER_URL}/user-access/api/user-manage/update-designation`,
         { userId, designationId },
@@ -166,7 +167,7 @@ class ApprovedUserService {
   // Get available designations
   static async getDesignations() {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.get(`${ApprovedUserService.USER_URL}/user-access/api/fetch-designations`, {
         headers: {
           Authorization: `Bearer ${token}`
@@ -183,7 +184,7 @@ class ApprovedUserService {
   // Update user roles and office
   static async updateUserRolesAndOffice(payload) {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.post(`${ApprovedUserService.USER_URL}/user-access/api/user-manage/update-user-roles`, payload, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -200,7 +201,7 @@ class ApprovedUserService {
   }
   static async getSchemes() {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.get(`${ApprovedUserService.USER_URL}/user-access/api/user-approval/fetch/schemes`, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -216,7 +217,7 @@ class ApprovedUserService {
   }
   static async getRolesbySchemes(schemeId) {
     try {
-      const token = localStorage.getItem('token'); // <-- Add this line
+      const token = AuthService.gettoken(); // <-- Add this line
       const response = await axios.get(`${ApprovedUserService.USER_URL}/user-access/api/user-approval/fetch/schemes/${schemeId}/roles`, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -234,7 +235,7 @@ class ApprovedUserService {
   static async updateUserRoleScheme({ userId, isActive, roleScheme }) {
     try {
       console.log("ddd  ", userId)
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.post(
         `${ApprovedUserService.USER_URL}/user-access/api/user-manage/update-role-scheme`,
         { userId, isActive, roleScheme },
@@ -279,7 +280,7 @@ class ApprovedUserService {
   // Set user active/inactive status
   static async setUserActiveStatus(userId, isActive) {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.post(
         `${this.USER_URL}/user-access/api/user-manage/set-active/${userId}?isActive=${isActive}`,
         {}, // Empty body as per backend
@@ -301,7 +302,7 @@ class ApprovedUserService {
   // In ApprovedUserService.js
   static async updateUserOfficeType({ userId, officeType, distOfficeId, desTalukOfficeId }) {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       let payload = { userId, officeType };
       if (officeType === 'TALUK') {
         payload.desTalukOfficeId = desTalukOfficeId;
@@ -324,7 +325,7 @@ class ApprovedUserService {
   }
   static async getZonesByUserId(userId) {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const response = await axios.get(`${this.BTR_URL}/btr-service/btr-api/zones/assigned/${userId}`, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -345,7 +346,7 @@ class ApprovedUserService {
   static async updateZoneAssignmentStatus(userdata) {
 
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
 
 
 

@@ -4,6 +4,7 @@ import profileService from 'pages/profile/profileservice';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import CircularProgress from '@mui/material/CircularProgress';
+import AuthService from 'pages/authentication/services/authservice';
 
 import { jwtDecode } from 'jwt-decode';
 
@@ -63,7 +64,7 @@ const ChangePassword = () => {
       return;
     }
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const decodedToken = jwtDecode(token);
       const userId = decodedToken.sub;
 
@@ -101,7 +102,7 @@ const ChangePassword = () => {
     }
 
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       if (!token) {
         setError('Authentication token not found.');
         return;

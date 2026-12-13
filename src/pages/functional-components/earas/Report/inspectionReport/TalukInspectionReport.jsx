@@ -220,7 +220,7 @@ function TalukInspectionReport() {
     setError(null);
 
     try {
-      const token = AuthService.gettoken ? AuthService.gettoken() : localStorage.getItem('token');
+      const token = AuthService.gettoken();
       const headers = {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -277,10 +277,10 @@ function TalukInspectionReport() {
       const taluksArr = Array.isArray(payloadData.taluks)
         ? payloadData.taluks
         : Array.isArray(payloadData.districts)
-        ? payloadData.districts
-        : Array.isArray(payloadData.records)
-        ? payloadData.records
-        : [];
+          ? payloadData.districts
+          : Array.isArray(payloadData.records)
+            ? payloadData.records
+            : [];
 
       const mappedRows = mergeWithMasterTaluks(districtName, taluksArr, masterTaluksList);
       setReportTableData(mappedRows);

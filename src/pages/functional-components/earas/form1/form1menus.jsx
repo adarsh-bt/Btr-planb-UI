@@ -520,7 +520,7 @@ function Form1_menus() {
   }, [clusterLabelsInfo, cropData]);
 
   const authHeaders = useCallback(() => {
-    const token = localStorage.getItem('token');
+    const token = authservice.gettoken();
 
     return {
       Authorization: `Bearer ${token}`,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback,useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Breadcrumb from 'routes/Breadcrumb';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -50,6 +50,8 @@ import {
 } from '@mui/icons-material';
 import mainapi from 'api/mainapi';
 
+import authservice from 'pages/authentication/services/authservice';
+
 const ZoneListing = () => {
   // State management
   const [zoneData, setZoneData] = useState([]);
@@ -62,12 +64,12 @@ const ZoneListing = () => {
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const searchRef = useRef(null);
-  
+
   // Table states
   const [searchTerm, setSearchTerm] = useState('');
   const [order, setOrder] = useState('asc');
   const [orderBy, setOrderBy] = useState('zoneId');
-  
+
   // Snackbar states
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
@@ -91,54 +93,54 @@ const ZoneListing = () => {
 
 
   // Fetch zones from API with pagination
-const fetchZones = useCallback(async (currentPage, size, search) => {
-  setLoading(true);
-  setFetchError(null);
+  const fetchZones = useCallback(async (currentPage, size, search) => {
+    setLoading(true);
+    setFetchError(null);
 
-  try {
-    const BASE_URL = mainapi.BASE_URL;
-    const token = localStorage.getItem('token');
+    try {
+      const BASE_URL = mainapi.BASE_URL;
+      const token = authservice.gettoken();
 
-    const response = await fetch(
-      `${BASE_URL}/btr-service/admin-manage/GetZones?page=${currentPage}&size=${size}&search=${search}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const response = await fetch(
+        `${BASE_URL}/btr-service/admin-manage/GetZones?page=${currentPage}&size=${size}&search=${search}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch zones (${response.status})`);
       }
-    );
 
-    if (!response.ok) {
-      throw new Error(`Failed to fetch zones (${response.status})`);
+      const data = await response.json();
+
+      const zones = data.zones || [];
+      setTotalItems(data.totalItems || 0);
+      setTotalPages(data.totalPages || 0);
+
+      setZoneData(transformZoneData(zones));
+    } catch (err) {
+      setFetchError(`Failed to fetch zone data. ${err.message}`);
+    } finally {
+      setLoading(false);
     }
+  }, [page, rowsPerPage]); // ✅ important
 
-    const data = await response.json();
+  useEffect(() => {
+    fetchZones(page, rowsPerPage, searchTerm);
+  }, [page, rowsPerPage]);
 
-    const zones = data.zones || [];
-    setTotalItems(data.totalItems || 0);
-    setTotalPages(data.totalPages || 0);
-
-    setZoneData(transformZoneData(zones));
-  } catch (err) {
-    setFetchError(`Failed to fetch zone data. ${err.message}`);
-  } finally {
-    setLoading(false);
-  }
-}, [page, rowsPerPage]); // ✅ important
-
-useEffect(() => {
-  fetchZones(page, rowsPerPage, searchTerm);
-}, [page, rowsPerPage]);
-
-const handleSearchClick = () => {
-  setPage(0);
-  fetchZones(0, rowsPerPage, searchTerm);
-};
-const handleKeyDown = (e) => {
-  if (e.key === 'Enter') {
-    handleSearchClick();
-  }
-};
+  const handleSearchClick = () => {
+    setPage(0);
+    fetchZones(0, rowsPerPage, searchTerm);
+  };
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      handleSearchClick();
+    }
+  };
   // Get unique values for filters from actual data
   const uniqueDistricts = useMemo(() => {
     return [...new Set(zoneData.map(zone => zone.districtName).filter(name => name !== 'N/A'))].sort();
@@ -179,7 +181,7 @@ const handleKeyDown = (e) => {
   };
 
   // Filter and sort data (client-side filtering since API doesn't support search)
-const filteredAndSortedData = zoneData;
+  const filteredAndSortedData = zoneData;
 
   // Get filtered count for display
   const filteredCount = filteredAndSortedData.length;
@@ -204,23 +206,23 @@ const filteredAndSortedData = zoneData;
 
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 2, mt: 2 }}>
-        <IconButton 
-          onClick={handleFirstPage} 
+        <IconButton
+          onClick={handleFirstPage}
           disabled={page === 0}
           size="small"
           sx={{ bgcolor: 'grey.100' }}
         >
           <FirstPageIcon />
         </IconButton>
-        <IconButton 
-          onClick={handlePrevPage} 
+        <IconButton
+          onClick={handlePrevPage}
           disabled={page === 0}
           size="small"
           sx={{ bgcolor: 'grey.100' }}
         >
           <ChevronLeftIcon />
         </IconButton>
-        
+
         <Pagination
           count={totalPages}
           page={page + 1}
@@ -242,17 +244,17 @@ const filteredAndSortedData = zoneData;
             />
           )}
         />
-        
-        <IconButton 
-          onClick={handleNextPage} 
+
+        <IconButton
+          onClick={handleNextPage}
           disabled={page === totalPages - 1}
           size="small"
           sx={{ bgcolor: 'grey.100' }}
         >
           <ChevronRightIcon />
         </IconButton>
-        <IconButton 
-          onClick={handleLastPage} 
+        <IconButton
+          onClick={handleLastPage}
           disabled={page === totalPages - 1}
           size="small"
           sx={{ bgcolor: 'grey.100' }}
@@ -276,13 +278,13 @@ const filteredAndSortedData = zoneData;
   };
 
   // View zone handlers
- // Replace the handleViewZone function
-const handleViewZone = (zone) => {
-  navigate(
-    `/schemes/earas/Mapping_Management/ZoneListing/ZoneManage/${zone.zoneId}`,
-    { state: { zoneData: zone } }
-  );
-};
+  // Replace the handleViewZone function
+  const handleViewZone = (zone) => {
+    navigate(
+      `/schemes/earas/Mapping_Management/ZoneListing/ZoneManage/${zone.zoneId}`,
+      { state: { zoneData: zone } }
+    );
+  };
 
   // Calculate stats
   const totalZones = totalItems;
@@ -293,7 +295,7 @@ const handleViewZone = (zone) => {
     <Grid container spacing={3}>
       <Breadcrumb />
       <Box sx={{ p: 3, maxWidth: 1400, margin: '0 auto', width: '100%' }}>
-      
+
         <Typography variant="h4" align="center" gutterBottom sx={{ mb: 4 }}>
           Zone Lists
         </Typography>
@@ -328,9 +330,9 @@ const handleViewZone = (zone) => {
             {/* Header with Search and Filters */}
             <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-                <TextField 
-                inputRef={searchRef}
-                onKeyDown={handleKeyDown}
+                <TextField
+                  inputRef={searchRef}
+                  onKeyDown={handleKeyDown}
                   label="Search zones"
                   variant="outlined"
                   size="small"
@@ -353,19 +355,19 @@ const handleViewZone = (zone) => {
                   }}
                   sx={{ width: '350px' }}
                 />
-                
+
                 <Stack direction="row" spacing={1}>
-                <Button
-  startIcon={<SearchIcon />}
-  onClick={handleSearchClick}
-  variant="contained"
-  size="small"
->
-  Search
-</Button>
+                  <Button
+                    startIcon={<SearchIcon />}
+                    onClick={handleSearchClick}
+                    variant="contained"
+                    size="small"
+                  >
+                    Search
+                  </Button>
                   <Button
                     startIcon={<RefreshIcon />}
-                   onClick={() => fetchZones(page, rowsPerPage, debouncedSearch)}
+                    onClick={() => fetchZones(page, rowsPerPage, debouncedSearch)}
                     variant="outlined"
                     size="small"
                   >
@@ -406,17 +408,17 @@ const handleViewZone = (zone) => {
                           active={orderBy === col}
                           direction={orderBy === col ? order : 'asc'}
                           onClick={createSortHandler(col)}
-                           hideSortIcon={true}
+                          hideSortIcon={true}
                           sx={{
                             color: 'white',
                             '&.Mui-active': { color: '#a7ffeb' },
                             '& .MuiTableSortLabel-icon': { color: 'white !important' }
                           }}
                         >
-                          {col === 'slNo' ? 'Sl No' : 
-                           col === 'zoneNameEn' ? 'Zone Name' :
-                           col === 'districtName' ? 'District' :
-                           col === 'talukName' ? 'Taluk' : 'Zone Type'}
+                          {col === 'slNo' ? 'Sl No' :
+                            col === 'zoneNameEn' ? 'Zone Name' :
+                              col === 'districtName' ? 'District' :
+                                col === 'talukName' ? 'Taluk' : 'Zone Type'}
                         </TableSortLabel>
                       </TableCell>
                     ))}
@@ -481,7 +483,7 @@ const handleViewZone = (zone) => {
             {/* Custom Pagination */}
             <Box sx={{ mt: 3 }}>
               <CustomPagination />
-              
+
               {/* Rows per page selector */}
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', mt: 2 }}>
                 <Typography variant="body2" sx={{ mr: 2 }}>

@@ -335,7 +335,7 @@ function ZoneClusterReport() {
 
   const fetchMasterZones = async (talukId) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       if (!token) return;
 
       const response = await api.get(`${BASE_URL}/btr-service/btr-api/zones?desTalukId=${talukId}`);
@@ -375,7 +375,7 @@ function ZoneClusterReport() {
         : getAgriYearString();
 
     try {
-      const token = localStorage.getItem('token');
+      const token = AuthService.gettoken();
       if (!token) throw new Error('Authorization token missing');
 
       const params = new URLSearchParams();
@@ -885,19 +885,19 @@ function ZoneClusterReport() {
     stateData.districtName ||
     (districtName
       ? districtName
-          .split('-')
-          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-          .join(' ')
+        .split('-')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ')
       : 'District');
 
   const formattedTaluk =
     stateData.talukName ||
     (talukName
       ? talukName
-          .replace(/-\d+$/, '')
-          .split('-')
-          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-          .join(' ')
+        .replace(/-\d+$/, '')
+        .split('-')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ')
       : 'Taluk');
 
   /* ─────────────────────────── excel export ─────────────────────────── */
@@ -1349,26 +1349,26 @@ function ZoneClusterReport() {
                 (filterType === 'single' && singleMonth) ||
                 seasonTab !== 'ALL' ||
                 searchTerm) && (
-                <Box sx={{ mt: { xs: 1, lg: 2.5 }, ml: { lg: 'auto' } }}>
-                  <Button
-                    variant="outlined"
-                    onClick={handleClearFilters}
-                    startIcon={<ClearIcon />}
-                    size="small"
-                    sx={{
-                      height: 40,
-                      borderRadius: 2,
-                      borderColor: alpha(themeColor, 0.3),
-                      color: themeColor,
-                      textTransform: 'none',
-                      fontWeight: 600,
-                      '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
-                    }}
-                  >
-                    Reset Filters
-                  </Button>
-                </Box>
-              )}
+                  <Box sx={{ mt: { xs: 1, lg: 2.5 }, ml: { lg: 'auto' } }}>
+                    <Button
+                      variant="outlined"
+                      onClick={handleClearFilters}
+                      startIcon={<ClearIcon />}
+                      size="small"
+                      sx={{
+                        height: 40,
+                        borderRadius: 2,
+                        borderColor: alpha(themeColor, 0.3),
+                        color: themeColor,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        '&:hover': { borderColor: themeColor, bgcolor: alpha(themeColor, 0.04) }
+                      }}
+                    >
+                      Reset Filters
+                    </Button>
+                  </Box>
+                )}
             </Stack>
 
             {stats.zonesWithoutData > 0 && !loading && (

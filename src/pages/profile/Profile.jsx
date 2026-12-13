@@ -29,6 +29,7 @@ import ChangePassword from './ChangePassword';
 import profileService from 'pages/profile/profileservice';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import AuthService from 'pages/authentication/services/authservice';
 
 // Reusable InfoRow Component
 const InfoRow = ({ label, value, icon }) => (
@@ -517,7 +518,7 @@ const Profile = () => {
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = AuthService.gettoken();
         const decodedToken = jwtDecode(token);
         const userId = decodedToken.sub;
         const response = await profileService.fetchUserById(userId);

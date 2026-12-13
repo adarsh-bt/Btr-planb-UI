@@ -52,6 +52,7 @@ import ViewWeekIcon from '@mui/icons-material/ViewWeek';
 import Breadcrumb from 'routes/Breadcrumb';
 import axios from 'axios';
 import mainapi from 'api/mainapi';
+import authservice from 'pages/authentication/services/authservice';
 
 // API base URL - adjust based on your environment
 // const API_BASE_URL = 'http://localhost:8082/btr-service';
@@ -155,7 +156,7 @@ function KeralaReportList() {
 
     try {
       // Get token from localStorage
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       if (!token) {
         throw new Error('Authorization token missing');
       }

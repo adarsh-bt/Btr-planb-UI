@@ -107,7 +107,7 @@ const KeyPlot = () => {
 
         // Replace with your actual userId
         const userId = authservice.userid();
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         const res = await axios.post(`${BASE_URL}/btr-service/key-plots/fetch-existing-keyplots`,
           {
             userId: userId,
@@ -164,7 +164,7 @@ const KeyPlot = () => {
     try {
       // Replace with your actual userId
       const userId = authservice.userid();
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const res = await axios.get(`${BASE_URL}/btr-service/key-plots/generate-keyplots/${userId}`, {
         headers: {
           Authorization: `Bearer ${token}` // Add token in Authorization header
@@ -323,7 +323,7 @@ const KeyPlot = () => {
     setLoading(true);
     try {
 
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await axios.post(`${BASE_URL}/btr-service/key-plots/reject-and-replace/${selectedRowToRemove.id}`, {
         zone_id: '758',
         reason: finalReason,

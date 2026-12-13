@@ -100,7 +100,7 @@ const TAB_META = [
 ];
 
 const authHeader = () => {
-  const token = AuthService.gettoken ? AuthService.gettoken() : localStorage.getItem('token');
+  const token = AuthService.gettoken();
   if (!token) throw new Error('Authentication session token missing. Please log in again.');
   return { Authorization: `Bearer ${token}` };
 };

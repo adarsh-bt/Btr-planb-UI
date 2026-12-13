@@ -13,7 +13,7 @@ class btrservice {
   // adding header token is reamining
   static async btr_lists_data(userid, page = 0, size = 10, filter = '') {
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
 
       // var userid = authservice.userid();
       var zone_id = authservice.getzone();

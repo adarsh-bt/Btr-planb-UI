@@ -21,6 +21,7 @@ import {
 } from '@mui/material';
 import axios from 'axios';
 import mainapi from 'api/mainapi';
+import authservice from 'pages/authentication/services/authservice';
 
 /* ===== STYLE CONSTANTS ===== */
 const HEADER_BG = '#04255e';
@@ -70,7 +71,7 @@ const ZoneSeasonsTable = () => {
       setError(null);
 
       const token =
-        localStorage.getItem('token') || sessionStorage.getItem('token');
+        authservice.gettoken() || sessionStorage.getItem('token');
 
       const response = await axios.get(
         `${mainapi.USER_API}/btr-service/admin-manage/zones`,
@@ -120,15 +121,15 @@ const ZoneSeasonsTable = () => {
 
   // Optimistic update function
   const updateZoneLocally = (zoneId, seasonName, newStartDate, newExtendDate) => {
-    setZones(prevZones => 
+    setZones(prevZones =>
       prevZones.map(zone => {
         if (zone.zoneId === zoneId) {
           const season = getSeason(zone, seasonName);
           if (season) {
             return {
               ...zone,
-              seasons: zone.seasons.map(s => 
-                s.seasonName === seasonName 
+              seasons: zone.seasons.map(s =>
+                s.seasonName === seasonName
                   ? { ...s, defaultStart: newStartDate, extendDate: newExtendDate }
                   : s
               )
@@ -143,7 +144,7 @@ const ZoneSeasonsTable = () => {
   const handleSave = async (zone, season) => {
     if (!season?.id) return;
 
-    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    const token = authservice.gettoken();
     const originalStartDate = season.defaultStart;
     const originalExtendDate = season.extendDate;
 

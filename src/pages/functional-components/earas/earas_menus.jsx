@@ -299,7 +299,7 @@ function Earas_menus() {
 
       try {
         const BASE_URL = mainapi.BASE_URL;
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         const response = await fetch(`${BASE_URL}/btr-service/localbodies/${zoneId}/btr-type`, {
           headers: {
             Authorization: `Bearer ${token}`

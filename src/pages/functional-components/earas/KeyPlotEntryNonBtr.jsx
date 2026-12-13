@@ -165,7 +165,7 @@ const KeyPlotEntryNonBtr = () => {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': `Bearer ${localStorage.getItem('token')}`,
+              'Authorization': `Bearer ${authservice.gettoken()}`,
             },
           }
         );
@@ -275,7 +275,7 @@ const KeyPlotEntryNonBtr = () => {
       ];
 
       try {
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         if (!token) throw new Error("No token found, please log in again.");
 
         const requests = urls.map(url =>
@@ -403,7 +403,7 @@ const KeyPlotEntryNonBtr = () => {
     }
 
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const villageData = villageInfoMap.get(row.village);
       const lbData = localBodyInfoMap.get(parseInt(lbId));
       if (!villageData || !lbData) return;
@@ -576,7 +576,7 @@ const KeyPlotEntryNonBtr = () => {
 
     const villageData = villageInfoMap.get(row.village);
     const lbData = localBodyInfoMap.get(parseInt(lbId));
-    const token = localStorage.getItem('token');
+    const token = authservice.gettoken();
 
     const payload = {
       btrtype: btrTypeId,
@@ -946,7 +946,7 @@ const KeyPlotEntryNonBtr = () => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+            'Authorization': `Bearer ${authservice.gettoken()}`,
           },
           body: JSON.stringify(dtoList),
         }

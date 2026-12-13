@@ -228,7 +228,7 @@ const ClusterForm = () => {
     if (!id) return;
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await fetch(`${BASE_URL}/btr-service/key-plots/get-keyplot/${id}`,
         {
           headers: {
@@ -337,7 +337,7 @@ const ClusterForm = () => {
       if (!defaultLbcode) return; // prevent fetch if lbcode not set yet
       setLoading(true);
       try {
-        const token = localStorage.getItem('token');
+        const token = authservice.gettoken();
         alert(defaultLbcode)
         const response = await fetch(`${BASE_URL}/btr-service/cluster-api/${defaultLbcode}/villages`, {
           headers: {
@@ -402,7 +402,7 @@ const ClusterForm = () => {
       return;
     }
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/cluster-api/${currentSyNo}/plot-details?resvno=${resvno}&resbdno=${resbdno}`,
         {
@@ -563,7 +563,7 @@ const ClusterForm = () => {
             // ✅ Only call API when valid
             const kpId = keyplotId;
             const url = `${BASE_URL}/btr-service/cluster-api/${kpId}/resbdnos-by-village-block?villageId=${newState.village}&blockCode=${newState.modalBlock}&resvnoStart=${updatedStart}&resvnoEnd=${updatedEnd}`;
-            const token = localStorage.getItem('token');
+            const token = authservice.gettoken();
 
             setLoadingResvno(true); // <== Start loader before fetch
 
@@ -698,7 +698,7 @@ const ClusterForm = () => {
     const { keyplotIndex, rowIndexToRemove, rowData } = rowToDelete;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/cluster-api/delete-sideplot/${rowData.b_id}`,
         {
@@ -1134,7 +1134,7 @@ const ClusterForm = () => {
   //     console.log('Submitting payload:', payload);
 
   //     try {
-  //           const token = localStorage.getItem('token');
+  //           const token = authservice.gettoken();
   //         const response = await fetch(`${BASE_URL}/btr-service/cluster-api/save-cluster`, {
   //     method: 'POST',
   //     headers: {
@@ -1353,7 +1353,7 @@ const ClusterForm = () => {
     };
 
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const response = await fetch(`${BASE_URL}/btr-service/cluster-api/save-cluster`, {
         method: 'POST',
         headers: {
@@ -1426,7 +1426,7 @@ const ClusterForm = () => {
 
 
     try {
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       const kPlotObj = keyplots.find(item => item.id === "K");
       const plotId = kPlotObj?.rows?.[0]?.plot_id || null;
 

@@ -59,7 +59,7 @@ class btrservice {
   static async getPlotUsageData(plotId) {
     try {
       // Get token manually
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       if (!token) {
         throw new Error('Authorization token missing');
       }
@@ -88,7 +88,7 @@ class btrservice {
   static async updatePlotTotalArea(btrId, totCent, userId) {
     try {
       // Get token manually
-      const token = localStorage.getItem('token');
+      const token = authservice.gettoken();
       if (!token) {
         throw new Error('Authorization token missing');
       }

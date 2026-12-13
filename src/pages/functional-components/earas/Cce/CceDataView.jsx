@@ -30,6 +30,7 @@ import {
   NoteAlt as RemarksIcon
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
+import authservice from 'pages/authentication/services/authservice';
 
 function TabPanel(props) {
   const { children, value, index, ...other } = props;
@@ -121,7 +122,7 @@ const CceDataView = () => {
   const themeColor = "#05307a";
 
   const [tabValue, setTabValue] = useState(0);
-  
+
   const [commonDetails, setCommonDetails] = useState(null);
   const [frameDetails, setFrameDetails] = useState(null);
   const [seedDetails, setSeedDetails] = useState(null);
@@ -136,7 +137,7 @@ const CceDataView = () => {
 
   useEffect(() => {
     if (!plotId) return;
-    const token = localStorage.getItem('token');
+    const token = authservice.gettoken();
     const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
 
     const fetchAll = async () => {
@@ -149,32 +150,32 @@ const CceDataView = () => {
 
         const frameRes = await fetch(`${FORM_URL}/earas-form1-entry/cce-data-entry/frame-details/${plotId}`, { headers });
         if (frameRes.ok) {
-           const resJson = await frameRes.json();
-           setFrameDetails(resJson.payload || null);
+          const resJson = await frameRes.json();
+          setFrameDetails(resJson.payload || null);
         }
 
         const seedRes = await fetch(`${FORM_URL}/earas-form1-entry/cce-data-entry/fetch-seed-details-per-tree/${plotId}`, { headers });
         if (seedRes.ok) {
-           const resJson = await seedRes.json();
-           setSeedDetails(resJson.payload || null);
+          const resJson = await seedRes.json();
+          setSeedDetails(resJson.payload || null);
         }
 
         const irriRes = await fetch(`${FORM_URL}/earas-form1-entry/cce-data-entry/fetch-irrigation-details-per-tree/${plotId}`, { headers });
         if (irriRes.ok) {
-           const resJson = await irriRes.json();
-           setIrrigationDetails(resJson.payload || null);
+          const resJson = await irriRes.json();
+          setIrrigationDetails(resJson.payload || null);
         }
 
         const yieldRes = await fetch(`${FORM_URL}/earas-form1-entry/cce-data-entry/fetch-yield-details/${plotId}`, { headers });
         if (yieldRes.ok) {
-           const resJson = await yieldRes.json();
-           setYieldDetails(resJson.payload || null);
+          const resJson = await yieldRes.json();
+          setYieldDetails(resJson.payload || null);
         }
 
         const diseaseRes = await fetch(`${FORM_URL}/earas-form1-entry/cce-data-entry/fetch-diseases-details/${plotId}`, { headers });
         if (diseaseRes.ok) {
-           const resJson = await diseaseRes.json();
-           setDiseaseDetails(resJson.payload || null);
+          const resJson = await diseaseRes.json();
+          setDiseaseDetails(resJson.payload || null);
         }
 
       } catch (err) {
