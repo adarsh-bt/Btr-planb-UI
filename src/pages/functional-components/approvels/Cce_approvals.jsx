@@ -1223,29 +1223,6 @@ function CceApprovals() {
                     )}
                   </Grid>
 
-                  <Grid item xs={12} sm={6} md={6}>
-                    <Typography variant="caption" color="text.secondary" display="block">
-                      CCE Status Details ID
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{ fontFamily: 'monospace', bgcolor: '#f1f5f9', p: 0.8, borderRadius: 1, wordBreak: 'break-all' }}
-                    >
-                      {selectedRequest.cceStatusDetailsId || '—'}
-                    </Typography>
-                  </Grid>
-
-                  <Grid item xs={12} sm={6} md={6}>
-                    <Typography variant="caption" color="text.secondary" display="block">
-                      Request ID (UUID)
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{ fontFamily: 'monospace', bgcolor: '#f1f5f9', p: 0.8, borderRadius: 1, wordBreak: 'break-all' }}
-                    >
-                      {selectedRequest.id || '—'}
-                    </Typography>
-                  </Grid>
                 </Grid>
               </Card>
 
@@ -1316,11 +1293,6 @@ function CceApprovals() {
                           <Typography variant="body1" fontWeight={600}>
                             {displayName(selectedRequest.requestedByName, selectedRequest.requestedBy)}
                           </Typography>
-                          {selectedRequest.requestedBy && (
-                            <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
-                              User ID: {selectedRequest.requestedBy}
-                            </Typography>
-                          )}
                         </Box>
                       </Box>
                     </Grid>
