@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Card, CardContent, Box, Typography, useTheme, alpha, Paper,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
@@ -12,7 +12,8 @@ import {
   Grass as GrassIcon, Visibility as VisibilityIcon,
   VisibilityOff as VisibilityOffIcon, Store as StoreIcon,
   Assessment as AssessmentIcon, CheckCircle as CheckCircleIcon,
-  Download as DownloadIcon, Search as SearchIcon, Clear as ClearIcon
+  Download as DownloadIcon, Search as SearchIcon, Clear as ClearIcon,
+  Summarize as SummarizeIcon
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
@@ -21,6 +22,9 @@ import mainapi from 'api/mainapi';
 import AuthService from 'pages/authentication/services/authservice';
 import Breadcrumb from 'routes/Breadcrumb';
 import api from 'api/api';
+import Form3AReportDialog from './Form3AReportDialog';
+import Form3AReportView from './Form3AReportView';
+import { fetchForm3ASummary } from './form3ASummaryService';
 
 const BASE_URL = mainapi.FORM_API;
 const BTR_BASE_URL = mainapi.BTR_API;
@@ -179,6 +183,23 @@ const KeralaForm3A = () => {
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [searchTerm, setSearchTerm] = useState('');
 
+  // ── Form 3A Summary Report state ──
+  const [summaryFilterOpen, setSummaryFilterOpen] = useState(false);
+  const [summaryViewOpen, setSummaryViewOpen] = useState(false);
+  const [summaryParams, setSummaryParams] = useState({ seasonId: 1, landType: 'WET' });
+  const [summaryData, setSummaryData] = useState({ crops: [], data: [] });
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState(null);
+  const summaryAbortRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (summaryAbortRef.current) {
+        summaryAbortRef.current.abort();
+      }
+    };
+  }, []);
+
   const isAllCropGroups = activeTab === ALL_CROP_GROUPS;
   const cropGroupId = isAllCropGroups ? null : CROP_GROUPS[activeTab]?.id;
   const cropGroupName = isAllCropGroups ? ALL_CROP_GROUPS_LABEL : CROP_GROUPS[activeTab]?.name;
@@ -309,7 +330,7 @@ const KeralaForm3A = () => {
       params.append('seasonId', String(seasonId));
       const irrigationParam = IRRIGATION_PARAM[irrigation];
       if (irrigationParam) params.append('isIrrigated', irrigationParam);
-      console.log(`${BASE_URL}/earas-form1-entry/api/progress-report/form3A/state?${params.toString()}`)
+
       return `${BASE_URL}/earas-form1-entry/api/progress-report/form3A/state?${params.toString()}`;
     };
 
@@ -440,6 +461,57 @@ const KeralaForm3A = () => {
   const handleChangePage = (_, p) => setPage(p);
   const handleChangeRowsPerPage = (e) => { setRowsPerPage(parseInt(e.target.value, 10)); setPage(0); };
   const handleClearSearch = () => { setSearchTerm(''); setPage(0); };
+
+  const loadForm3ASummary = async ({ seasonId: targetSeasonId, landType: targetLandType }) => {
+    if (summaryLoading) return;
+
+    if (summaryAbortRef.current) {
+      summaryAbortRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    summaryAbortRef.current = controller;
+
+    setSummaryParams({ seasonId: targetSeasonId, landType: targetLandType });
+    setSummaryFilterOpen(false);
+    setSummaryViewOpen(true);
+    setSummaryLoading(true);
+    setSummaryError(null);
+
+    try {
+      const result = await fetchForm3ASummary({
+        agriYear: agriculturalYear,
+        seasonId: targetSeasonId,
+        landType: targetLandType,
+        signal: controller.signal
+      });
+      if (controller.signal.aborted) return;
+      setSummaryData({ crops: result.crops, data: result.data });
+    } catch (err) {
+      if (controller.signal.aborted || err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') {
+        return;
+      }
+      setSummaryData({ crops: [], data: [] });
+      setSummaryError(err?.message || 'Failed to load Form 3A Summary Report.');
+    } finally {
+      if (!controller.signal.aborted) {
+        setSummaryLoading(false);
+      }
+    }
+  };
+
+  const handleCloseSummaryView = () => {
+    if (summaryAbortRef.current) {
+      summaryAbortRef.current.abort();
+    }
+    setSummaryLoading(false);
+    setSummaryViewOpen(false);
+  };
+
+  const handleChangeSummaryFilters = () => {
+    if (summaryLoading) return;
+    setSummaryFilterOpen(true);
+  };
 
   const paginatedRows = useMemo(
     () => searchFilteredRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
@@ -849,7 +921,7 @@ const KeralaForm3A = () => {
             />
 
             <Chip label="All area in Cents" size="small" sx={{ bgcolor: alpha('#2e7d32', 0.08), color: '#2e7d32', fontWeight: 600 }} />
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
               <Chip
                 label={`${searchFilteredRows.length} row${searchFilteredRows.length !== 1 ? 's' : ''}`}
                 size="small"
@@ -859,6 +931,24 @@ const KeralaForm3A = () => {
                   fontWeight: 600
                 }}
               />
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<SummarizeIcon />}
+                onClick={() => setSummaryFilterOpen(true)}
+                sx={{
+                  borderRadius: 2,
+                  borderColor: themeColor,
+                  color: themeColor,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  px: 2,
+                  '&:hover': { bgcolor: alpha(themeColor, 0.06), borderColor: themeColorAlt }
+                }}
+              >
+                Form 3A Summary Report
+              </Button>
               <Tooltip
                 title={
                   exportDisabled
@@ -1157,6 +1247,31 @@ const KeralaForm3A = () => {
           </Paper>
         </CardContent>
       </Card>
+
+      <Form3AReportDialog
+        open={summaryFilterOpen}
+        onClose={() => setSummaryFilterOpen(false)}
+        onViewReport={loadForm3ASummary}
+        agriYear={agriculturalYear}
+        initialSeasonId={summaryParams.seasonId}
+        initialLandType={summaryParams.landType}
+        loading={summaryLoading}
+      />
+
+      <Form3AReportView
+        open={summaryViewOpen}
+        onClose={handleCloseSummaryView}
+        onChangeFilters={handleChangeSummaryFilters}
+        agriYear={agriculturalYear}
+        seasonId={summaryParams.seasonId}
+        landType={summaryParams.landType}
+        crops={summaryData.crops}
+        rows={summaryData.data}
+        masterDistricts={districtsList}
+        loading={summaryLoading}
+        error={summaryError}
+        onRetry={() => loadForm3ASummary(summaryParams)}
+      />
     </Box>
   );
 };

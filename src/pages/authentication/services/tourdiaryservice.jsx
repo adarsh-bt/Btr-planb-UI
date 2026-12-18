@@ -672,7 +672,7 @@ const tourDiaryService = {
 
   // ✅ Get User Role
   async getUserRole(userId) {
-    const token = localStorage.getItem("token");
+    const token = AuthService.gettoken();
 
     try {
       const response = await axios.get(

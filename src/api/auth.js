@@ -3,10 +3,10 @@ import AuthService from "pages/authentication/services/authservice";
 export const getToken = () => AuthService.gettoken();
 
 export const setToken = (token) => {
-  localStorage.setItem('tokenss', token);
+  localStorage.setItem('stoken', token);
 };
 
 export const clearAuth = () => {
-  localStorage.removeItem('tokenss');
+  localStorage.removeItem('stoken');
   localStorage.removeItem('user');
 };

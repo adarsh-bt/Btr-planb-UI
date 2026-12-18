@@ -217,16 +217,31 @@ const SignInForm = ({ onForgotPasswordClick, onRegisterClick }) => {
         setRememberMe(event.target.checked);
     };
 
+
+    // ===========
     const handleConfirmDialogClose = () => {
         setOpenConfirmDialog(false);
         setLoginAttemptData(null);
     };
-
     // Callback when user chooses a year and hits Proceed
     const handleYearSelectedProceed = (year) => {
         setOpenYearDialog(false);
         window.location.href = '/';
     };
+
+    // useEffect(() => {
+    //     const info = {
+    //         userAgent: navigator.userAgent,
+    //         platform: navigator.platform,
+    //         isWebView2: !!window.chrome?.webview,
+    //         isEdge: /Edg\//i.test(navigator.userAgent),
+    //         isChrome: /Chrome\//i.test(navigator.userAgent),
+    //         url: window.location.href
+    //     };
+
+    //     console.table(info);
+    //     alert(JSON.stringify(info, null, 2));
+    // }, []);
 
     const handleConfirmSwitchLogin = async () => {
         setOpenConfirmDialog(false);
@@ -239,7 +254,7 @@ const SignInForm = ({ onForgotPasswordClick, onRegisterClick }) => {
 
                 if (userData.payload && typeof userData.payload.token === 'string') {
                     const { token } = userData.payload;
-                    localStorage.setItem('tokenss', token);
+                    localStorage.setItem('stoken', token);
 
                     if (rememberMe) {
                         localStorage.setItem('rememberedUsername', username);
@@ -314,7 +329,7 @@ const SignInForm = ({ onForgotPasswordClick, onRegisterClick }) => {
 
             if (userData.payload && typeof userData.payload.token === 'string') {
                 const { token } = userData.payload;
-                localStorage.setItem('tokenss', token);
+                localStorage.setItem('stoken', token);
 
                 if (rememberMe) {
                     localStorage.setItem('rememberedUsername', username);
@@ -358,7 +373,130 @@ const SignInForm = ({ onForgotPasswordClick, onRegisterClick }) => {
             setIsLoading(false);
         }
     };
+    // const handleConfirmDialogClose = () => {
+    //     setOpenConfirmDialog(false);
+    //     setLoginAttemptData(null);
+    // };
 
+    // // Callback when user chooses a year and hits Proceed
+    // const handleYearSelectedProceed = (year) => {
+    //     setOpenYearDialog(false);
+    //     window.location.href = '/';
+    // };
+
+    // // Helper for Remember Me storage (never store raw password in localStorage if avoidable)
+    // const handleRememberMeStorage = () => {
+    //     if (rememberMe) {
+    //         localStorage.setItem('rememberedUsername', username);
+    //         localStorage.setItem('rememberMe', 'true');
+    //     } else {
+    //         localStorage.removeItem('rememberedUsername');
+    //         localStorage.removeItem('rememberedPassword');
+    //         localStorage.removeItem('rememberMe');
+    //     }
+    // };
+
+    // // Helper to fetch permissions using HttpOnly cookie (no Bearer token needed)
+    // const fetchUserPermissions = async () => {
+    //     try {
+    //         const permissionsResponse = await fetch(
+    //             `${mainapi.USER_API}/user-access/user-state/user-permissions`,
+    //             {
+    //                 method: 'GET',
+    //                 credentials: 'include', // Sends HttpOnly cookie automatically
+    //                 headers: {
+    //                     'Content-Type': 'application/json',
+    //                 },
+    //             }
+    //         );
+
+    //         if (permissionsResponse.ok) {
+    //             const permissionsData = await permissionsResponse.json();
+    //             // Handle permissionsData as needed
+    //         }
+    //     } catch (permError) {
+    //         console.error('Error fetching permissions:', permError);
+    //     } finally {
+    //         setIsLoading(false);
+    //         // Show Agricultural Year Dialog even on permission fallback
+    //         setOpenYearDialog(true);
+    //     }
+    // };
+
+    // const handleConfirmSwitchLogin = async () => {
+    //     setOpenConfirmDialog(false);
+    //     if (loginAttemptData) {
+    //         try {
+    //             setIsLoading(true);
+    //             const forceLoginData = { ...loginAttemptData, forceLogin: true };
+    //             const userData = await authservice.login(forceLoginData);
+
+    //             // Check for userData.payload.id (since token is now null in JSON response)
+    //             if (userData.payload && userData.payload.id) {
+    //                 // Ensure no legacy token keys remain in localStorage
+    //                 localStorage.removeItem('token');
+    //                 localStorage.removeItem('tokenss');
+
+    //                 handleRememberMeStorage();
+    //                 await fetchUserPermissions();
+    //             } else {
+    //                 setIsLoading(false);
+    //                 setError(userData.message || 'Login failed after forced login attempt');
+    //             }
+    //         } catch (error) {
+    //             console.error('Error during forced login:', error);
+    //             setError(error.message || 'An error occurred during forced login');
+    //             setIsLoading(false);
+    //         } finally {
+    //             setLoginAttemptData(null);
+    //         }
+    //     }
+    // };
+
+    // const handleSubmit = async (e) => {
+    //     e.preventDefault();
+
+    //     if (!username || !password) {
+    //         setError(username ? 'Enter your password' : 'Enter your email');
+    //         return;
+    //     }
+
+    //     const trimmedEmail = username.trim();
+    //     const trimmedPassword = password.trim();
+    //     const userLogin = { username: trimmedEmail, password: trimmedPassword };
+
+    //     try {
+    //         setIsLoading(true);
+    //         const userData = await authservice.login(userLogin);
+
+    //         if (userData.message === "User already logged in elsewhere") {
+    //             setIsLoading(false);
+    //             setLoginAttemptData(userLogin);
+    //             setOpenConfirmDialog(true);
+    //             return;
+    //         }
+
+    //         // Check for userData.payload.id instead of payload.token
+    //         if (userData.payload && userData.payload.id) {
+    //             // Ensure no legacy token keys remain in localStorage
+    //             localStorage.removeItem('token');
+    //             localStorage.removeItem('tokenss');
+
+    //             handleRememberMeStorage();
+    //             await fetchUserPermissions();
+    //         } else {
+    //             setIsLoading(false);
+    //             setError(userData.message || 'Login failed');
+    //         }
+    //     } catch (error) {
+    //         console.error('Error during login:', error);
+    //         setError(error.message || 'An error occurred during login');
+    //         setIsLoading(false);
+    //     }
+    // };
+
+    //Rev
+    // ====================
     return (
         <Box
             component="form"

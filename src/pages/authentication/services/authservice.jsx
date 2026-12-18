@@ -23,7 +23,7 @@ class AuthService {
 
       const payload = responseData.payload;
 
-      localStorage.setItem('tokenss', payload.token);
+      localStorage.setItem('stoken', payload.token);
       localStorage.setItem('user', payload.username);
       localStorage.setItem('des', payload.designation);
       localStorage.setItem('dis', payload.distid);
@@ -34,7 +34,37 @@ class AuthService {
       return this.handleEncryptedError(err);
     }
   }
+  // static async login(userLogin) {
+  //   try {
+  //     const encrypted = encryptData(JSON.stringify(userLogin));
+  //     const response = await api.post(
+  //       '/user-access/api/login',
+  //       encrypted,
+  //       {
+  //         headers: { 'Content-Type': 'text/plain' },
+  //         withCredentials: true,
+  //         skipAuth: true
+  //       }
+  //     );
 
+  //     const decryptedJson = decryptData(response.data);
+  //     const responseData = JSON.parse(decryptedJson);
+  //     const payload = responseData.payload;
+
+  //     // Never store token in localStorage; store user profile & auth flag instead
+  //     if (payload && payload.id) {
+  //       localStorage.setItem('isAuthenticated', 'true');
+  //       localStorage.setItem('user', payload.username);
+  //       localStorage.setItem('des', payload.designation);
+  //       localStorage.setItem('dis', payload.distid);
+  //     }
+
+  //     return responseData;
+  //   } catch (err) {
+  //     console.error('Error during login:', err);
+  //     return this.handleEncryptedError(err);
+  //   }
+  // }
   // ================= PERMISSIONS =================
   static async fetchPermissions() {
     try {
@@ -143,7 +173,7 @@ class AuthService {
 
   // ================= TOKEN HELPERS =================
   static gettoken() {
-    return localStorage.getItem('tokenss');
+    return localStorage.getItem('stoken');
   }
 
   static userid() {

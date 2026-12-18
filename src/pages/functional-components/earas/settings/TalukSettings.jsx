@@ -73,19 +73,19 @@ const TalukSettings = () => {
 
   return (
     <Grid container spacing={3}>
-        <Breadcrumb/>
+      <Breadcrumb />
       <Box sx={{ p: 3, maxWidth: 1400, margin: "0 auto", width: "100%" }}>
         {/* <Typography variant="h4" align="center" gutterBottom sx={{ mb: 2, color: '#05307a' }}>
           Taluk Management
         </Typography> */}
-         <Typography variant="h3" sx={{ marginBottom: 2 }}>
+        <Typography variant="h3" sx={{ marginBottom: 2 }}>
           Taluk Management
         </Typography>
-        
+
         <Paper elevation={2} sx={{ mb: 3 }}>
-          <Tabs 
-            value={activeTab} 
-            onChange={handleTabChange} 
+          <Tabs
+            value={activeTab}
+            onChange={handleTabChange}
             centered
             sx={{
               '& .MuiTab-root': {
@@ -111,11 +111,11 @@ const TalukSettings = () => {
         <TabPanel value={activeTab} index={0}>
           <TalukManagementTab />
         </TabPanel>
-        
+
         <TabPanel value={activeTab} index={1}>
           <TalukOfficeManagementTab />
         </TabPanel>
-        
+
         <TabPanel value={activeTab} index={2}>
           <RevenueTalukManagementTab />
         </TabPanel>
@@ -166,31 +166,31 @@ const TalukManagementTab = () => {
     return () => clearTimeout(timeoutId);
   }, [showErrorModal]);
 
-const fetchDistricts = useCallback(async () => {
-  try {
-    const mappedDistricts = await SettingService.fetchDistrictsForDropdown();
-    setDistricts(mappedDistricts);
-  } catch (err) {
-    console.error("Error fetching districts:", err);
-    toast.error(err.message);
-  }
-}, []);
+  const fetchDistricts = useCallback(async () => {
+    try {
+      const mappedDistricts = await SettingService.fetchDistrictsForDropdown();
+      setDistricts(mappedDistricts);
+    } catch (err) {
+      console.error("Error fetching districts:", err);
+      toast.error(err.message);
+    }
+  }, []);
 
-const fetchTaluks = useCallback(async () => {
-  setLoading(true);
-  setError("");
-  try {
-    const data = await SettingService.fetchAllTaluks();
-    setTaluks(data);
-    setFilteredTaluks(data);
-  } catch (err) {
-    console.error("Fetch error:", err);
-    setError(err.message);
-    toast.error(err.message);
-  } finally {
-    setLoading(false);
-  }
-}, []);
+  const fetchTaluks = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await SettingService.fetchAllTaluks();
+      setTaluks(data);
+      setFilteredTaluks(data);
+    } catch (err) {
+      console.error("Fetch error:", err);
+      setError(err.message);
+      toast.error(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetchDistricts();
@@ -265,7 +265,7 @@ const fetchTaluks = useCallback(async () => {
   };
 
   const saveTaluk = async (payload) => {
-    const token = localStorage.getItem("token");
+    const token = authservice.gettoken();
     if (!token) throw new Error("No authentication token found");
 
     const response = await fetch(`${BASE_URL}/btr-service/admin-manage/saveOrUpdate`, {
@@ -287,95 +287,95 @@ const fetchTaluks = useCallback(async () => {
   };
 
   const handleSaveEdit = async () => {
-  const errors = validateData(editedData);
-  setEditErrors(errors);
-  if (Object.keys(errors).length > 0) {
-    toast.error("Please fix validation errors");
-    return;
-  }
+    const errors = validateData(editedData);
+    setEditErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      toast.error("Please fix validation errors");
+      return;
+    }
 
-  setIsSaving(true);
-  try {
-    const payload = {
-      desTalukId: editedData.desTalukId,
-      desTalukNameEn: editedData.desTalukNameEn,
-      desTalukNameMal: editedData.desTalukNameMal,
-      distId: editedData.distId,
-      isActive: editedData.isActive,
-    };
-    await SettingService.saveTaluk(payload);
-    setSuccessMessage("Taluk updated successfully!");
-    setShowSuccessModal(true);
-    toast.success("Taluk updated successfully!");
-    await fetchTaluks();
-    setEditModalOpen(false);
-  } catch (err) {
-    let errorMsg = err.message;
-    if (err.message.includes("403")) errorMsg = "You don't have permission to edit taluks.";
-    else if (err.message.includes("401")) errorMsg = "Your session has expired. Please login again.";
-    setErrorMessage(errorMsg);
-    setShowErrorModal(true);
-    toast.error(errorMsg);
-  } finally {
-    setIsSaving(false);
-  }
-};
+    setIsSaving(true);
+    try {
+      const payload = {
+        desTalukId: editedData.desTalukId,
+        desTalukNameEn: editedData.desTalukNameEn,
+        desTalukNameMal: editedData.desTalukNameMal,
+        distId: editedData.distId,
+        isActive: editedData.isActive,
+      };
+      await SettingService.saveTaluk(payload);
+      setSuccessMessage("Taluk updated successfully!");
+      setShowSuccessModal(true);
+      toast.success("Taluk updated successfully!");
+      await fetchTaluks();
+      setEditModalOpen(false);
+    } catch (err) {
+      let errorMsg = err.message;
+      if (err.message.includes("403")) errorMsg = "You don't have permission to edit taluks.";
+      else if (err.message.includes("401")) errorMsg = "Your session has expired. Please login again.";
+      setErrorMessage(errorMsg);
+      setShowErrorModal(true);
+      toast.error(errorMsg);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleSaveNewTaluk = async () => {
-  const errors = validateData(newTalukData);
-  setAddErrors(errors);
-  if (Object.keys(errors).length > 0) {
-    toast.error("Please fix validation errors");
-    return;
-  }
+    const errors = validateData(newTalukData);
+    setAddErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      toast.error("Please fix validation errors");
+      return;
+    }
 
-  setIsSaving(true);
-  try {
-    const payload = {
-      desTalukNameEn: newTalukData.desTalukNameEn,
-      desTalukNameMal: newTalukData.desTalukNameMal,
-      distId: newTalukData.distId,
-      isActive: newTalukData.isActive,
-    };
-    await SettingService.saveTaluk(payload);
-    setSuccessMessage("Taluk added successfully!");
-    setShowSuccessModal(true);
-    toast.success("Taluk added successfully!");
-    await fetchTaluks();
-    setAddModalOpen(false);
-  } catch (err) {
-    let errorMsg = err.message;
-    if (err.message.includes("403")) errorMsg = "You don't have permission to add taluks.";
-    else if (err.message.includes("401")) errorMsg = "Your session has expired. Please login again.";
-    else if (err.message.includes("duplicate") || err.message.includes("already exists"))
-      errorMsg = "A taluk with this name already exists.";
-    setErrorMessage(errorMsg);
-    setShowErrorModal(true);
-    toast.error(errorMsg);
-  } finally {
-    setIsSaving(false);
-  }
-};
+    setIsSaving(true);
+    try {
+      const payload = {
+        desTalukNameEn: newTalukData.desTalukNameEn,
+        desTalukNameMal: newTalukData.desTalukNameMal,
+        distId: newTalukData.distId,
+        isActive: newTalukData.isActive,
+      };
+      await SettingService.saveTaluk(payload);
+      setSuccessMessage("Taluk added successfully!");
+      setShowSuccessModal(true);
+      toast.success("Taluk added successfully!");
+      await fetchTaluks();
+      setAddModalOpen(false);
+    } catch (err) {
+      let errorMsg = err.message;
+      if (err.message.includes("403")) errorMsg = "You don't have permission to add taluks.";
+      else if (err.message.includes("401")) errorMsg = "Your session has expired. Please login again.";
+      else if (err.message.includes("duplicate") || err.message.includes("already exists"))
+        errorMsg = "A taluk with this name already exists.";
+      setErrorMessage(errorMsg);
+      setShowErrorModal(true);
+      toast.error(errorMsg);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleToggleActive = async (taluk) => {
-  setIsSaving(true);
-  try {
-    await SettingService.toggleTalukActive(taluk);
-    const action = !taluk.active ? "activated" : "deactivated";
-    setSuccessMessage(`Taluk "${taluk.desTalukNameEn}" ${action} successfully!`);
-    setShowSuccessModal(true);
-    toast.success(`Taluk ${action}!`);
-    await fetchTaluks();
-  } catch (err) {
-    let errorMsg = err.message;
-    if (err.message.includes("403")) errorMsg = "You don't have permission to change taluk status.";
-    setErrorMessage(errorMsg);
-    setShowErrorModal(true);
-    toast.error(errorMsg);
-  } finally {
-    setIsSaving(false);
-  }
-};
+    setIsSaving(true);
+    try {
+      await SettingService.toggleTalukActive(taluk);
+      const action = !taluk.active ? "activated" : "deactivated";
+      setSuccessMessage(`Taluk "${taluk.desTalukNameEn}" ${action} successfully!`);
+      setShowSuccessModal(true);
+      toast.success(`Taluk ${action}!`);
+      await fetchTaluks();
+    } catch (err) {
+      let errorMsg = err.message;
+      if (err.message.includes("403")) errorMsg = "You don't have permission to change taluk status.";
+      setErrorMessage(errorMsg);
+      setShowErrorModal(true);
+      toast.error(errorMsg);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const getStatusChip = (isActive) => {
     return isActive ? (
@@ -404,8 +404,8 @@ const fetchTaluks = useCallback(async () => {
 
   if (error) {
     return (
-      <Alert 
-        severity="error" 
+      <Alert
+        severity="error"
         sx={{ m: 3 }}
         action={
           <Button color="inherit" size="small" onClick={fetchTaluks}>
@@ -433,9 +433,9 @@ const fetchTaluks = useCallback(async () => {
         <Button variant="outlined" startIcon={<Refresh />} onClick={fetchTaluks}>
           Refresh
         </Button>
-        <Button 
-          variant="contained" 
-          startIcon={<AddIcon />} 
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
           onClick={handleAddClick}
           sx={{ ml: 'auto' }}
         >
@@ -548,26 +548,26 @@ const fetchTaluks = useCallback(async () => {
                 placeholder="e.g., തിരുവനന്തപുരം"
               />
             </Grid>
-            
+
             <Grid item xs={12}>
               <Paper variant="outlined" sx={{ p: 2, display: 'flex', alignItems: 'center' }}>
                 <FormControlLabel
-                    control={
-                        <Switch
-                        checked={newTalukData.isActive}
-                        onChange={(e) => handleAddChange('isActive', e.target.checked)}
-                        sx={{
-                            '& .MuiSwitch-switchBase.Mui-checked': {
-                            color: '#05307a',
-                            },
-                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                            backgroundColor: '#05307a',
-                            },
-                        }}
-                        />
-                    }
-                    label={newTalukData.isActive ? "Active" : "Inactive"}
+                  control={
+                    <Switch
+                      checked={newTalukData.isActive}
+                      onChange={(e) => handleAddChange('isActive', e.target.checked)}
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: '#05307a',
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: '#05307a',
+                        },
+                      }}
                     />
+                  }
+                  label={newTalukData.isActive ? "Active" : "Inactive"}
+                />
               </Paper>
             </Grid>
           </Grid>
@@ -576,27 +576,27 @@ const fetchTaluks = useCallback(async () => {
           <Button onClick={() => setAddModalOpen(false)} variant="outlined" color="secondary" disabled={isSaving}>
             Cancel
           </Button>
-          <Button 
-                onClick={handleSaveNewTaluk} 
-                variant="contained" 
-                disabled={isSaving} 
-                startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
-                sx={{
-                    bgcolor: '#05307a',
-                    '&:hover': {
-                    bgcolor: '#042560',
-                    },
-                    '&:active': {
-                    bgcolor: '#031840',
-                    },
-                    '&:disabled': {
-                    bgcolor: '#8ba0c2',
-                    color: '#e0e0e0',
-                    }
-                }}
-                >
-                {isSaving ? "Adding..." : "Add Taluk"}
-                </Button>
+          <Button
+            onClick={handleSaveNewTaluk}
+            variant="contained"
+            disabled={isSaving}
+            startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
+            sx={{
+              bgcolor: '#05307a',
+              '&:hover': {
+                bgcolor: '#042560',
+              },
+              '&:active': {
+                bgcolor: '#031840',
+              },
+              '&:disabled': {
+                bgcolor: '#8ba0c2',
+                color: '#e0e0e0',
+              }
+            }}
+          >
+            {isSaving ? "Adding..." : "Add Taluk"}
+          </Button>
         </DialogActions>
       </Dialog>
 
@@ -1117,45 +1117,45 @@ const TalukOfficeManagementTab = () => {
             <Grid item xs={12}>
               <Paper variant="outlined" sx={{ p: 2, display: 'flex', alignItems: 'center' }}>
                 <FormControlLabel
-                    control={
-                        <Switch 
-                        checked={newOfficeData.active} 
-                        onChange={(e) => handleAddChange('active', e.target.checked)}
-                        sx={{
-                            '& .MuiSwitch-switchBase.Mui-checked': {
-                            color: '#05307a',
-                            },
-                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                            backgroundColor: '#05307a',
-                            },
-                        }}
-                        />
-                    }
-                    label={newOfficeData.active ? "Active" : "Inactive"}
+                  control={
+                    <Switch
+                      checked={newOfficeData.active}
+                      onChange={(e) => handleAddChange('active', e.target.checked)}
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: '#05307a',
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: '#05307a',
+                        },
+                      }}
                     />
+                  }
+                  label={newOfficeData.active ? "Active" : "Inactive"}
+                />
               </Paper>
             </Grid>
           </Grid>
         </DialogContent>
         <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
           <Button onClick={() => setAddModalOpen(false)} variant="outlined" color="secondary" disabled={isSaving}>Cancel</Button>
-          <Button 
-                onClick={handleSaveNewOffice} 
-                variant="contained" 
-                disabled={isSaving} 
-                startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
-                sx={{
-                    backgroundColor: '#05307a',
-                    '&:hover': {
-                    backgroundColor: '#042560',
-                    },
-                    '&:disabled': {
-                    backgroundColor: '#8ba0c2',
-                    }
-                }}
-                >
-                {isSaving ? "Adding..." : "Add Taluk Office"}
-                </Button>
+          <Button
+            onClick={handleSaveNewOffice}
+            variant="contained"
+            disabled={isSaving}
+            startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
+            sx={{
+              backgroundColor: '#05307a',
+              '&:hover': {
+                backgroundColor: '#042560',
+              },
+              '&:disabled': {
+                backgroundColor: '#8ba0c2',
+              }
+            }}
+          >
+            {isSaving ? "Adding..." : "Add Taluk Office"}
+          </Button>
         </DialogActions>
       </Dialog>
 
@@ -1215,22 +1215,22 @@ const TalukOfficeManagementTab = () => {
             <Grid item xs={12}>
               <Paper variant="outlined" sx={{ p: 2, display: 'flex', alignItems: 'center' }}>
                 <FormControlLabel
-                    control={
-                        <Switch
-                        checked={editedData.active || false}
-                        onChange={(e) => handleEditChange('active', e.target.checked)}
-                        sx={{
-                            '& .MuiSwitch-switchBase.Mui-checked': {
-                            color: '#05307a',
-                            },
-                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                            backgroundColor: '#05307a',
-                            },
-                        }}
-                        />
-                    }
-                    label={editedData.active ? "Active" : "Inactive"}
+                  control={
+                    <Switch
+                      checked={editedData.active || false}
+                      onChange={(e) => handleEditChange('active', e.target.checked)}
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: '#05307a',
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: '#05307a',
+                        },
+                      }}
                     />
+                  }
+                  label={editedData.active ? "Active" : "Inactive"}
+                />
               </Paper>
             </Grid>
           </Grid>
@@ -1583,9 +1583,9 @@ const RevenueTalukManagementTab = () => {
 
   if (error) {
     return (
-      <Alert 
-        severity="error" 
-        sx={{ m: 3 }} 
+      <Alert
+        severity="error"
+        sx={{ m: 3 }}
         action={
           <Button color="inherit" size="small" onClick={fetchRevenueTaluks}>
             Retry
@@ -1613,9 +1613,9 @@ const RevenueTalukManagementTab = () => {
         <Button variant="outlined" startIcon={<Refresh />} onClick={fetchRevenueTaluks}>
           Refresh
         </Button>
-        <Button 
-          variant="contained" 
-          startIcon={<AddIcon />} 
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
           onClick={handleAddClick}
           sx={{ ml: 'auto' }}
         >
@@ -1648,8 +1648,8 @@ const RevenueTalukManagementTab = () => {
                 </TableRow>
               ) : (
                 paginatedTaluks.map((taluk, index) => (
-                  <TableRow 
-                    key={taluk.revTalukId} 
+                  <TableRow
+                    key={taluk.revTalukId}
                     sx={{ backgroundColor: !taluk.isActive ? '#fafafa' : 'inherit' }}
                   >
                     <TableCell>{page * rowsPerPage + index + 1}</TableCell>
@@ -1698,10 +1698,10 @@ const RevenueTalukManagementTab = () => {
       </Box>
 
       {/* Add New Revenue Taluk Modal */}
-      <Dialog 
-        open={addModalOpen} 
-        onClose={() => setAddModalOpen(false)} 
-        maxWidth="md" 
+      <Dialog
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        maxWidth="md"
         fullWidth
         PaperProps={{
           sx: {
@@ -1719,15 +1719,15 @@ const RevenueTalukManagementTab = () => {
             Fill in the revenue taluk details below
           </Typography>
         </DialogTitle>
-        
+
         <DialogContent sx={{ pt: 3, pb: 2 }}>
           <Grid container spacing={2.5} sx={{ mt: 1 }}>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth required error={!!addErrors.distId}>
                 <InputLabel>Select District</InputLabel>
-                <Select 
-                  value={newTalukData.distId} 
-                  label="Select District" 
+                <Select
+                  value={newTalukData.distId}
+                  label="Select District"
                   onChange={(e) => handleAddChange('distId', e.target.value)}
                 >
                   {districts.map((district) => (
@@ -1743,7 +1743,7 @@ const RevenueTalukManagementTab = () => {
                 )}
               </FormControl>
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Revenue Taluk Name (English)"
@@ -1756,7 +1756,7 @@ const RevenueTalukManagementTab = () => {
                 placeholder="e.g., Thiruvananthapuram"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Revenue Taluk Name (Malayalam)"
@@ -1766,13 +1766,13 @@ const RevenueTalukManagementTab = () => {
                 onChange={(e) => handleAddChange('revTalukNameMal', e.target.value)}
                 error={!!addErrors.revTalukNameMal}
                 helperText={addErrors.revTalukNameMal}
-                InputProps={{ 
-                  style: { fontFamily: 'Noto Sans Malayalam, "Malayalam MN", sans-serif' } 
+                InputProps={{
+                  style: { fontFamily: 'Noto Sans Malayalam, "Malayalam MN", sans-serif' }
                 }}
                 placeholder="e.g., തിരുവനന്തപുരം"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="LSG Code"
@@ -1786,7 +1786,7 @@ const RevenueTalukManagementTab = () => {
                 placeholder="e.g., 5691"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Census Code 2001"
@@ -1797,7 +1797,7 @@ const RevenueTalukManagementTab = () => {
                 placeholder="e.g., 3"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Census Code 2011"
@@ -1807,7 +1807,7 @@ const RevenueTalukManagementTab = () => {
                 placeholder="e.g., 05691"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Taluk Code API"
@@ -1820,14 +1820,14 @@ const RevenueTalukManagementTab = () => {
                 placeholder="e.g., TVM001"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%', display: 'flex', alignItems: 'center' }}>
                 <FormControlLabel
                   control={
-                    <Switch 
-                      checked={newTalukData.isActive} 
-                      onChange={(e) => handleAddChange('isActive', e.target.checked)} 
+                    <Switch
+                      checked={newTalukData.isActive}
+                      onChange={(e) => handleAddChange('isActive', e.target.checked)}
                       sx={{
                         '& .MuiSwitch-switchBase.Mui-checked': {
                           color: '#05307a',
@@ -1845,21 +1845,21 @@ const RevenueTalukManagementTab = () => {
             </Grid>
           </Grid>
         </DialogContent>
-        
+
         <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
-          <Button 
-            onClick={() => setAddModalOpen(false)} 
-            variant="outlined" 
+          <Button
+            onClick={() => setAddModalOpen(false)}
+            variant="outlined"
             color="secondary"
             disabled={isSaving}
             size="large"
           >
             Cancel
           </Button>
-          <Button 
-            onClick={handleSaveNewTaluk} 
-            variant="contained" 
-            disabled={isSaving} 
+          <Button
+            onClick={handleSaveNewTaluk}
+            variant="contained"
+            disabled={isSaving}
             startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
             sx={{
               backgroundColor: '#05307a',
@@ -1880,10 +1880,10 @@ const RevenueTalukManagementTab = () => {
       </Dialog>
 
       {/* Edit Revenue Taluk Modal */}
-      <Dialog 
-        open={editModalOpen} 
-        onClose={() => setEditModalOpen(false)} 
-        maxWidth="md" 
+      <Dialog
+        open={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        maxWidth="md"
         fullWidth
         PaperProps={{
           sx: {
@@ -1901,15 +1901,15 @@ const RevenueTalukManagementTab = () => {
             ID: {selectedTaluk?.revTalukId} | Current: {selectedTaluk?.revTalukNameEn}
           </Typography>
         </DialogTitle>
-        
+
         <DialogContent sx={{ pt: 3, pb: 2 }}>
           <Grid container spacing={2.5} sx={{ mt: 1 }}>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth required error={!!editErrors.distId}>
                 <InputLabel>Select District</InputLabel>
-                <Select 
-                  value={editedData.distId || ''} 
-                  label="Select District" 
+                <Select
+                  value={editedData.distId || ''}
+                  label="Select District"
                   onChange={(e) => handleEditChange('distId', e.target.value)}
                 >
                   {districts.map((district) => (
@@ -1925,7 +1925,7 @@ const RevenueTalukManagementTab = () => {
                 )}
               </FormControl>
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Revenue Taluk Name (English)"
@@ -1937,7 +1937,7 @@ const RevenueTalukManagementTab = () => {
                 helperText={editErrors.revTalukNameEn}
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Revenue Taluk Name (Malayalam)"
@@ -1947,12 +1947,12 @@ const RevenueTalukManagementTab = () => {
                 onChange={(e) => handleEditChange('revTalukNameMal', e.target.value)}
                 error={!!editErrors.revTalukNameMal}
                 helperText={editErrors.revTalukNameMal}
-                InputProps={{ 
-                  style: { fontFamily: 'Noto Sans Malayalam, "Malayalam MN", sans-serif' } 
+                InputProps={{
+                  style: { fontFamily: 'Noto Sans Malayalam, "Malayalam MN", sans-serif' }
                 }}
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="LSG Code"
@@ -1965,7 +1965,7 @@ const RevenueTalukManagementTab = () => {
                 helperText={editErrors.lsgCode}
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Census Code 2001"
@@ -1975,7 +1975,7 @@ const RevenueTalukManagementTab = () => {
                 onChange={(e) => handleEditChange('censusCode2001', e.target.value)}
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Census Code 2011"
@@ -1984,7 +1984,7 @@ const RevenueTalukManagementTab = () => {
                 onChange={(e) => handleEditChange('censusCode2011', e.target.value)}
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Taluk Code API"
@@ -1996,14 +1996,14 @@ const RevenueTalukManagementTab = () => {
                 helperText={editErrors.talukCodeApi}
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%', display: 'flex', alignItems: 'center' }}>
                 <FormControlLabel
                   control={
-                    <Switch 
-                      checked={editedData.isActive || false} 
-                      onChange={(e) => handleEditChange('isActive', e.target.checked)} 
+                    <Switch
+                      checked={editedData.isActive || false}
+                      onChange={(e) => handleEditChange('isActive', e.target.checked)}
                       sx={{
                         '& .MuiSwitch-switchBase.Mui-checked': {
                           color: '#05307a',
@@ -2021,21 +2021,21 @@ const RevenueTalukManagementTab = () => {
             </Grid>
           </Grid>
         </DialogContent>
-        
+
         <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
-          <Button 
-            onClick={() => setEditModalOpen(false)} 
-            variant="outlined" 
+          <Button
+            onClick={() => setEditModalOpen(false)}
+            variant="outlined"
             color="secondary"
             disabled={isSaving}
             size="large"
           >
             Cancel
           </Button>
-          <Button 
-            onClick={handleSaveEdit} 
-            variant="contained" 
-            disabled={isSaving} 
+          <Button
+            onClick={handleSaveEdit}
+            variant="contained"
+            disabled={isSaving}
             startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
             sx={{
               backgroundColor: '#05307a',
@@ -2056,10 +2056,10 @@ const RevenueTalukManagementTab = () => {
       </Dialog>
 
       {/* Success Modal */}
-      <Dialog 
-        open={showSuccessModal} 
-        onClose={() => setShowSuccessModal(false)} 
-        maxWidth="xs" 
+      <Dialog
+        open={showSuccessModal}
+        onClose={() => setShowSuccessModal(false)}
+        maxWidth="xs"
         fullWidth
       >
         <DialogTitle>
@@ -2081,10 +2081,10 @@ const RevenueTalukManagementTab = () => {
       </Dialog>
 
       {/* Error Modal */}
-      <Dialog 
-        open={showErrorModal} 
-        onClose={() => setShowErrorModal(false)} 
-        maxWidth="xs" 
+      <Dialog
+        open={showErrorModal}
+        onClose={() => setShowErrorModal(false)}
+        maxWidth="xs"
         fullWidth
       >
         <DialogTitle>

@@ -951,7 +951,7 @@ const ClusterFormUI = () => {
     useEffect(() => {
         const fetchVillageData = async () => {
             try {
-                const token = localStorage.getItem("token");
+                const token = authservice.gettoken();
                 const response = await fetch(
                     `${mainapi.BTR_API}/btr-service/cluster-api/${defaultLbcode}/villages`,
                     {

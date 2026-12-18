@@ -45,6 +45,7 @@ import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import authservice from 'pages/authentication/services/authservice';
 import mainapi from 'api/mainapi';
 import RegisterService from 'pages/authentication/services/RegisterService'; // Adjust the import path as needed
+import AuthService from 'pages/authentication/services/authservice';
 
 const ZoneManage = () => {
   const { zoneId } = useParams();
@@ -135,7 +136,7 @@ const ZoneManage = () => {
   useEffect(() => {
     const fetchZoneDetails = async () => {
       try {
-        const token = localStorage.getItem("token");
+        const token = AuthService.gettoken();
 
         const response = await fetch(
           `${BASE_URL}/btr-service/admin-manage/zone-mapping-details/${resolvedZoneId}`,
@@ -231,7 +232,7 @@ const ZoneManage = () => {
   const fetchZoneEditData = async () => {
     setEditLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/localbodies/${resolvedZoneId}/btr-type`,
         {
@@ -278,7 +279,7 @@ const ZoneManage = () => {
   const handleSaveEdit = async () => {
     setEditLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
 
       // Prepare payload for save-or-update API
       const payload = {
@@ -350,7 +351,7 @@ const ZoneManage = () => {
   useEffect(() => {
     if (!openAddDialog) return;
     const fetchTaluks = async () => {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/admin-manage/taluks?zoneId=${resolvedZoneId}`,
         {
@@ -366,7 +367,7 @@ const ZoneManage = () => {
   useEffect(() => {
     if (!selectedTaluk) return;
     const fetchVillages = async () => {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/admin-manage/villages?zoneId=${zoneId}&talukId=${selectedTaluk}`,
         {
@@ -382,7 +383,7 @@ const ZoneManage = () => {
   useEffect(() => {
     if (!selectedVillage) return;
     const fetchBlocks = async () => {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/admin-manage/blocks?villageId=${selectedVillage}`,
         {
@@ -397,7 +398,7 @@ const ZoneManage = () => {
 
   const handleAddMapping = async () => {
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const payload = {
         zoneId: resolvedZoneId,
         talukId: selectedTaluk,
@@ -483,7 +484,7 @@ const ZoneManage = () => {
 
   const handleRemoveVillage = async (villageMappingId) => {
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/admin-manage/remove-village/${villageMappingId}`,
         {
@@ -516,7 +517,7 @@ const ZoneManage = () => {
 
   const handleConfirmRemove = async () => {
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       let url = "";
       const userId = authservice.userid();
 
@@ -554,7 +555,7 @@ const ZoneManage = () => {
 
     setPanchayatLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/admin-manage/zone-localbodies/${resolvedZoneId}`,
         {
@@ -604,7 +605,7 @@ const ZoneManage = () => {
     if (!resolvedZoneId) return;
 
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/admin-manage/available-localbodies/${resolvedZoneId}`,
         {
@@ -652,7 +653,7 @@ const ZoneManage = () => {
 
     setPanchayatLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const userId = authservice.userid(); // Get user ID from auth service
 
       // Prepare payload matching LocalbodyDTO
@@ -713,7 +714,7 @@ const ZoneManage = () => {
 
     setPanchayatLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const userId = authservice.userid(); // Get user ID from auth service
 
       // Using the correct endpoint: PUT with path variable and request param
@@ -773,7 +774,7 @@ const ZoneManage = () => {
 
     setBlockMappingLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/admin-manage/zones/${resolvedZoneId}/block-mappings`,
         {
@@ -805,7 +806,7 @@ const ZoneManage = () => {
     if (!resolvedZoneId) return;
 
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await fetch(
         `${BASE_URL}/btr-service/admin-manage/local-blocks?zoneId=${resolvedZoneId}`,
         {
@@ -837,7 +838,7 @@ const ZoneManage = () => {
     }
 
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       // You'll need to adjust this endpoint based on your API
       // This should fetch local bodies by type
       const response = await fetch(
@@ -876,7 +877,7 @@ const ZoneManage = () => {
 
     setBlockDialogLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
 
       const payload = {
         zoneId: parseInt(resolvedZoneId),
@@ -929,7 +930,7 @@ const ZoneManage = () => {
   const handleRemoveBlockMapping = async () => {
     setBlockDialogLoading(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
 
       // For remove, we need to soft delete the existing mapping
       // You might need a DELETE endpoint, or we can save with isValid=false

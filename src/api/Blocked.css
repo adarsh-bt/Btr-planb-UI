@@ -1,0 +1,63 @@
+.blocked-page {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    background: #f1f5f9;
+    font-family: Arial, sans-serif;
+}
+
+.blocked-card {
+    width: 100%;
+    max-width: 540px;
+    padding: 40px;
+    background: #ffffff;
+    border-radius: 14px;
+    text-align: center;
+    box-shadow: 0 8px 35px rgba(0, 0, 0, 0.10);
+}
+
+.blocked-icon {
+    width: 70px;
+    height: 70px;
+    margin: 0 auto 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    background: #fee2e2;
+    color: #dc2626;
+    font-size: 42px;
+    font-weight: bold;
+}
+
+.blocked-card h1 {
+    color: #991b1b;
+    font-size: 25px;
+    margin-bottom: 20px;
+}
+
+.blocked-card p {
+    color: #475569;
+    font-size: 15px;
+    line-height: 1.8;
+    margin-bottom: 15px;
+}
+
+.blocked-card button {
+    margin-top: 20px;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 7px;
+    background: #1d4ed8;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.blocked-footer {
+    margin-top: 28px;
+    color: #94a3b8;
+    font-size: 12px;
+}

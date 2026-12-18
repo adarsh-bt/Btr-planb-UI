@@ -12,7 +12,8 @@ import {
   EnergySavingsLeaf as EnergySavingsLeafIcon, Water as WaterIcon,
   Grass as GrassIcon, Assessment as AssessmentIcon,
   CheckCircle as CheckCircleIcon, VisibilityOff as VisibilityOffIcon,
-  Download as DownloadIcon, Search as SearchIcon, Clear as ClearIcon
+  Download as DownloadIcon, Search as SearchIcon, Clear as ClearIcon,
+  Summarize as SummarizeIcon
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
@@ -20,6 +21,9 @@ import * as XLSX from 'xlsx';
 import mainapi from 'api/mainapi';
 import AuthService from 'pages/authentication/services/authservice';
 import Breadcrumb from 'routes/Breadcrumb';
+import Form3AReportDialog from './Form3AReportDialog';
+import Form3AReportView from './Form3AReportView';
+import { useForm3ASummary } from './form3ASummaryService';
 
 const BASE_URL = mainapi.FORM_API;
 const SESSION_KEY = 'clusterForm3AState';
@@ -198,6 +202,12 @@ const ClusterForm3A = () => {
   const zoneId = stateData.zoneId || officeInfo.zoneId || officeInfo.zoneOfficeId || AuthService.getzone() || null;
   const zoneName = stateData.zoneName || stateData.selectedZone || officeInfo.zoneName || 'Zone';
   const agriculturalYear = AuthService.agriyear() || stateData.agriculturalYear || '2025-2026';
+
+  const summaryReport = useForm3ASummary({
+    level: 'zone',
+    agriYear: agriculturalYear,
+    zoneId
+  });
 
   const [activeTab, setActiveTab] = useState(() => (location.state?.isDirectAccess ? ALL_CROP_GROUPS : (location.state?.activeTab ?? stateData.activeTab ?? ALL_CROP_GROUPS)));
   const [landTypeTab, setLandTypeTab] = useState(() => (location.state?.isDirectAccess ? DEFAULT_LAND_TYPE : (location.state?.landType ?? stateData.landType ?? DEFAULT_LAND_TYPE)));
@@ -866,12 +876,25 @@ const ClusterForm3A = () => {
               }}
             />
             <Chip label="All area in Cents" size="small" sx={{ bgcolor: alpha('#2e7d32', 0.08), color: '#2e7d32', fontWeight: 600 }} />
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
               <Chip
                 label={`${searchFilteredRows.length} row${searchFilteredRows.length !== 1 ? 's' : ''}`}
                 size="small"
                 sx={{ bgcolor: alpha(themeColor, 0.08), color: themeColor, fontWeight: 600 }}
               />
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<SummarizeIcon />}
+                onClick={() => summaryReport.setFilterOpen(true)}
+                sx={{
+                  borderRadius: 2, borderColor: themeColor, color: themeColor,
+                  textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', px: 2,
+                  '&:hover': { bgcolor: alpha(themeColor, 0.06), borderColor: themeColorAlt }
+                }}
+              >
+                Form 3A Summary Report
+              </Button>
               <Tooltip
                 title={
                   exportDisabled
@@ -1201,6 +1224,32 @@ const ClusterForm3A = () => {
           </Paper>
         </CardContent>
       </Card>
+
+      <Form3AReportDialog
+        open={summaryReport.filterOpen}
+        onClose={() => summaryReport.setFilterOpen(false)}
+        onViewReport={summaryReport.loadSummary}
+        agriYear={agriculturalYear}
+        scopeLabel={`${zoneName} Zone`}
+        initialSeasonId={summaryReport.params.seasonId}
+        initialLandType={summaryReport.params.landType}
+        loading={summaryReport.loading}
+      />
+
+      <Form3AReportView
+        open={summaryReport.viewOpen}
+        onClose={summaryReport.closeView}
+        onChangeFilters={summaryReport.changeFilters}
+        agriYear={agriculturalYear}
+        scopeLabel={`${zoneName} Zone`}
+        seasonId={summaryReport.params.seasonId}
+        landType={summaryReport.params.landType}
+        crops={summaryReport.summaryData.crops}
+        rows={summaryReport.summaryData.data}
+        loading={summaryReport.loading}
+        error={summaryReport.error}
+        onRetry={() => summaryReport.loadSummary(summaryReport.params)}
+      />
     </Box>
   );
 };

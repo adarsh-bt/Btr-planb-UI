@@ -76,15 +76,15 @@ const DistrictSettings = () => {
 
   return (
     <Grid container spacing={3}>
-        <Breadcrumb/>
+      <Breadcrumb />
       <Box sx={{ p: 3, maxWidth: 1400, margin: "0 auto", width: "100%" }}>
-         <Typography variant="h3" sx={{ marginBottom: 2 }}>
-            District Management
+        <Typography variant="h3" sx={{ marginBottom: 2 }}>
+          District Management
         </Typography>
         <Paper elevation={2} sx={{ mb: 3 }}>
-          <Tabs 
-            value={activeTab} 
-            onChange={handleTabChange} 
+          <Tabs
+            value={activeTab}
+            onChange={handleTabChange}
             centered
             sx={{
               '& .MuiTab-root': {
@@ -109,7 +109,7 @@ const DistrictSettings = () => {
         <TabPanel value={activeTab} index={0}>
           <DistrictManagementTab />
         </TabPanel>
-        
+
         <TabPanel value={activeTab} index={1}>
           <DistrictOfficeManagementTab />
         </TabPanel>
@@ -148,14 +148,14 @@ const DistrictManagementTab = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   const [page, setPage] = useState(0);
-const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
-const handleChangePage = (event, newPage) => setPage(newPage);
-const handleChangeRowsPerPage = (event) => {
-  setRowsPerPage(parseInt(event.target.value, 10));
-  setPage(0);
-};
-const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+  const handleChangePage = (event, newPage) => setPage(newPage);
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+  const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
 
   // Auto-close modals
@@ -181,7 +181,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
     setError("");
     try {
       const data = await SettingService.fetchDistricts();
-     
+
       setDistricts(data);
       setFilteredDistricts(data);
     } catch (err) {
@@ -299,7 +299,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
 
     setIsSaving(true);
     try {
-      const token = localStorage.getItem("token");
+      const token = authservice.gettoken();
       if (!token) {
         throw new Error("No authentication token found. Please login again.");
       }
@@ -321,9 +321,9 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
 
       const response = await fetch(`${BASE_URL}/user-access/api/it-admin/saveDistrict`, {
         method: "POST",
-        headers: { 
-          Authorization: `Bearer ${token}`, 
-          "Content-Type": "application/json" 
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
         },
         body: JSON.stringify(payload),
       });
@@ -349,13 +349,13 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
     } catch (err) {
       console.error("Save error:", err);
       let errorMsg = err.message;
-      
+
       if (err.message.includes("403")) {
         errorMsg = "You don't have permission to edit districts. Please contact administrator.";
       } else if (err.message.includes("401")) {
         errorMsg = "Your session has expired. Please login again.";
       }
-      
+
       setErrorMessage(errorMsg);
       setShowErrorModal(true);
       toast.error(errorMsg);
@@ -438,8 +438,8 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
 
   if (error) {
     return (
-      <Alert 
-        severity="error" 
+      <Alert
+        severity="error"
         sx={{ m: 3 }}
         action={
           <Button color="inherit" size="small" onClick={fetchDistricts}>
@@ -468,9 +468,9 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
         <Button variant="outlined" startIcon={<Refresh />} onClick={fetchDistricts}>
           Refresh
         </Button>
-        <Button 
-          variant="contained" 
-          startIcon={<AddIcon />} 
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
           onClick={handleAddClick}
           sx={{ ml: 'auto' }}
         >
@@ -497,61 +497,61 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
               </TableRow>
             </TableHead>
             <TableBody>
-                {paginatedDistricts.length === 0 ? (
-                    <TableRow>
-                    <TableCell colSpan={10} align="center">No districts found</TableCell>
-                    </TableRow>
-                ) : (
-                    paginatedDistricts.map((district, index) => (
-                    <TableRow key={district.dist_id} sx={{ backgroundColor: !district._active ? '#fafafa' : 'inherit' }}>
-                        <TableCell>{page * rowsPerPage + index + 1}</TableCell>
-                        <TableCell>{district.dist_name_en}</TableCell>
-                        <TableCell sx={{ fontFamily: 'Noto Sans Malayalam, "Malayalam MN", sans-serif' }}>
-                        {district.dist_name_mal}
-                        </TableCell>
-                        <TableCell align="center">{district.dist_lsg_code}</TableCell>
-                        <TableCell align="center"><Chip label={district.dist_code} size="small" /></TableCell>
-                        <TableCell align="center">{district.census_code_2011}</TableCell>
-                        <TableCell align="center">{district.census_code_2001}</TableCell>
-                        <TableCell align="center">{district.des_dist_code}</TableCell>
-                        <TableCell align="center">{getStatusChip(district._active)}</TableCell>
-                        <TableCell align="center">
-                        <Tooltip title="Edit District">
-                            <IconButton color="primary" onClick={() => handleEditClick(district)} size="small">
-                            <EditIcon />
-                            </IconButton>
-                        </Tooltip>
-                        </TableCell>
-                    </TableRow>
-                    ))
-                )}
-                </TableBody>
+              {paginatedDistricts.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} align="center">No districts found</TableCell>
+                </TableRow>
+              ) : (
+                paginatedDistricts.map((district, index) => (
+                  <TableRow key={district.dist_id} sx={{ backgroundColor: !district._active ? '#fafafa' : 'inherit' }}>
+                    <TableCell>{page * rowsPerPage + index + 1}</TableCell>
+                    <TableCell>{district.dist_name_en}</TableCell>
+                    <TableCell sx={{ fontFamily: 'Noto Sans Malayalam, "Malayalam MN", sans-serif' }}>
+                      {district.dist_name_mal}
+                    </TableCell>
+                    <TableCell align="center">{district.dist_lsg_code}</TableCell>
+                    <TableCell align="center"><Chip label={district.dist_code} size="small" /></TableCell>
+                    <TableCell align="center">{district.census_code_2011}</TableCell>
+                    <TableCell align="center">{district.census_code_2001}</TableCell>
+                    <TableCell align="center">{district.des_dist_code}</TableCell>
+                    <TableCell align="center">{getStatusChip(district._active)}</TableCell>
+                    <TableCell align="center">
+                      <Tooltip title="Edit District">
+                        <IconButton color="primary" onClick={() => handleEditClick(district)} size="small">
+                          <EditIcon />
+                        </IconButton>
+                      </Tooltip>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
           </Table>
         </TableContainer>
         <TablePagination
-  rowsPerPageOptions={[5, 10, 25, 50, 100]}
-  component="div"
-  count={filteredDistricts.length}
-  rowsPerPage={rowsPerPage}
-  page={page}
-  onPageChange={handleChangePage}
-  onRowsPerPageChange={handleChangeRowsPerPage}
-  labelRowsPerPage="Rows per page:"
-  labelDisplayedRows={({ from, to, count }) => `${from}-${to} of ${count}`}
-/>
+          rowsPerPageOptions={[5, 10, 25, 50, 100]}
+          component="div"
+          count={filteredDistricts.length}
+          rowsPerPage={rowsPerPage}
+          page={page}
+          onPageChange={handleChangePage}
+          onRowsPerPageChange={handleChangeRowsPerPage}
+          labelRowsPerPage="Rows per page:"
+          labelDisplayedRows={({ from, to, count }) => `${from}-${to} of ${count}`}
+        />
       </Paper>
 
       <Box sx={{ mt: 2 }}>
         <Typography variant="body2" color="textSecondary">
-            Showing {paginatedDistricts.length} of {filteredDistricts.length} districts {searchTerm && "(filtered)"}
+          Showing {paginatedDistricts.length} of {filteredDistricts.length} districts {searchTerm && "(filtered)"}
         </Typography>
-        </Box>
+      </Box>
 
       {/* Add New District Modal */}
-      <Dialog 
-        open={addModalOpen} 
-        onClose={() => setAddModalOpen(false)} 
-        maxWidth="md" 
+      <Dialog
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        maxWidth="md"
         fullWidth
         PaperProps={{
           sx: {
@@ -569,7 +569,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
             Fill in the district details below
           </Typography>
         </DialogTitle>
-        
+
         <DialogContent sx={{ pt: 3, pb: 2 }}>
           <Grid container spacing={2.5} sx={{ mt: 1 }}>
             <Grid item xs={12} sm={6}>
@@ -586,7 +586,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 placeholder="e.g., Thiruvananthapuram"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="District Name (Malayalam)"
@@ -604,7 +604,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 placeholder="e.g., തിരുവനന്തപുരം"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="LSG Code"
@@ -620,7 +620,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 placeholder="e.g., 1001"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="District Code"
@@ -635,7 +635,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 placeholder="e.g., TVM"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Census Code 2011"
@@ -650,7 +650,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 placeholder="e.g., 321"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Census Code 2001"
@@ -665,7 +665,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 placeholder="e.g., 221"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="DES District Code"
@@ -681,23 +681,23 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 placeholder="e.g., 101"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%', display: 'flex', alignItems: 'center' }}>
                 <FormControlLabel
                   control={
                     <Switch
-                        checked={newDistrictData.is_active}
-                        onChange={(e) => handleAddChange('is_active', e.target.checked)}
-                        sx={{
-                            '& .MuiSwitch-switchBase.Mui-checked': {
-                            color: '#05307a',
-                            },
-                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                            backgroundColor: '#05307a',
-                            },
-                        }}
-                        />
+                      checked={newDistrictData.is_active}
+                      onChange={(e) => handleAddChange('is_active', e.target.checked)}
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: '#05307a',
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: '#05307a',
+                        },
+                      }}
+                    />
                   }
                   label={newDistrictData.is_active ? "Active" : "Inactive"}
                   sx={{ ml: 0 }}
@@ -706,46 +706,46 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
             </Grid>
           </Grid>
         </DialogContent>
-        
+
         <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
-          <Button 
-            onClick={() => setAddModalOpen(false)} 
-            variant="outlined" 
+          <Button
+            onClick={() => setAddModalOpen(false)}
+            variant="outlined"
             color="secondary"
             disabled={isSaving}
             size="large"
           >
             Cancel
           </Button>
-          <Button 
-                onClick={handleSaveNewDistrict} 
-                variant="contained" 
-                disabled={isSaving}
-                startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
-                size="large"
-                sx={{
-                    backgroundColor: '#05307a',
-                    '&:hover': {
-                    backgroundColor: '#042560',
-                    },
-                    '&:active': {
-                    backgroundColor: '#031840',
-                    },
-                    '&:disabled': {
-                    backgroundColor: '#8ba0c2',
-                    }
-                }}
-                >
-                {isSaving ? "Adding..." : "Add District"}
-                </Button>
+          <Button
+            onClick={handleSaveNewDistrict}
+            variant="contained"
+            disabled={isSaving}
+            startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
+            size="large"
+            sx={{
+              backgroundColor: '#05307a',
+              '&:hover': {
+                backgroundColor: '#042560',
+              },
+              '&:active': {
+                backgroundColor: '#031840',
+              },
+              '&:disabled': {
+                backgroundColor: '#8ba0c2',
+              }
+            }}
+          >
+            {isSaving ? "Adding..." : "Add District"}
+          </Button>
         </DialogActions>
       </Dialog>
 
       {/* Edit Modal */}
-      <Dialog 
-        open={editModalOpen} 
-        onClose={() => setEditModalOpen(false)} 
-        maxWidth="md" 
+      <Dialog
+        open={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        maxWidth="md"
         fullWidth
         PaperProps={{
           sx: {
@@ -760,7 +760,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
             Edit District
           </Typography>
         </DialogTitle>
-        
+
         <DialogContent sx={{ pt: 3, pb: 2 }}>
           <Grid container spacing={2.5} sx={{ mt: 1 }}>
             <Grid item xs={12} sm={6}>
@@ -776,7 +776,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 variant="outlined"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="District Name (Malayalam)"
@@ -793,7 +793,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 }}
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="LSG Code"
@@ -808,7 +808,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 variant="outlined"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="District Code"
@@ -822,7 +822,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 variant="outlined"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Census Code 2011"
@@ -836,7 +836,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 variant="outlined"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="Census Code 2001"
@@ -850,7 +850,7 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 variant="outlined"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 label="DES District Code"
@@ -865,71 +865,71 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
                 variant="outlined"
               />
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <Paper variant="outlined" sx={{ p: 2, height: '100%', display: 'flex', alignItems: 'center' }}>
                 <FormControlLabel
-                    control={
-                        <Switch
-                        checked={editedData.is_active || false}
-                        onChange={(e) => handleEditChange('is_active', e.target.checked)}
-                        sx={{
-                            '& .MuiSwitch-switchBase.Mui-checked': {
-                            color: '#05307a',
-                            },
-                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                            backgroundColor: '#05307a',
-                            },
-                        }}
-                        />
-                    }
-                    label={editedData.is_active ? "Active" : "Inactive"}
-                    sx={{ ml: 0 }}
+                  control={
+                    <Switch
+                      checked={editedData.is_active || false}
+                      onChange={(e) => handleEditChange('is_active', e.target.checked)}
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: '#05307a',
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: '#05307a',
+                        },
+                      }}
                     />
+                  }
+                  label={editedData.is_active ? "Active" : "Inactive"}
+                  sx={{ ml: 0 }}
+                />
               </Paper>
             </Grid>
           </Grid>
         </DialogContent>
-        
+
         <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
-          <Button 
-            onClick={() => setEditModalOpen(false)} 
-            variant="outlined" 
+          <Button
+            onClick={() => setEditModalOpen(false)}
+            variant="outlined"
             color="secondary"
             disabled={isSaving}
             size="large"
           >
             Cancel
           </Button>
-          <Button 
-                onClick={handleSaveEdit} 
-                variant="contained" 
-                disabled={isSaving}
-                startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
-                size="large"
-                sx={{
-                    backgroundColor: '#05307a',
-                    '&:hover': {
-                    backgroundColor: '#042560',
-                    },
-                    '&:active': {
-                    backgroundColor: '#031840',
-                    },
-                    '&:disabled': {
-                    backgroundColor: '#8ba0c2',
-                    }
-                }}
-                >
-                {isSaving ? "Saving..." : "Save Changes"}
-                </Button>
+          <Button
+            onClick={handleSaveEdit}
+            variant="contained"
+            disabled={isSaving}
+            startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
+            size="large"
+            sx={{
+              backgroundColor: '#05307a',
+              '&:hover': {
+                backgroundColor: '#042560',
+              },
+              '&:active': {
+                backgroundColor: '#031840',
+              },
+              '&:disabled': {
+                backgroundColor: '#8ba0c2',
+              }
+            }}
+          >
+            {isSaving ? "Saving..." : "Save Changes"}
+          </Button>
         </DialogActions>
       </Dialog>
 
       {/* Success Modal */}
-      <Dialog 
-        open={showSuccessModal} 
-        onClose={() => setShowSuccessModal(false)} 
-        maxWidth="xs" 
+      <Dialog
+        open={showSuccessModal}
+        onClose={() => setShowSuccessModal(false)}
+        maxWidth="xs"
         fullWidth
       >
         <DialogTitle>
@@ -951,10 +951,10 @@ const paginatedDistricts = filteredDistricts.slice(page * rowsPerPage, page * ro
       </Dialog>
 
       {/* Error Modal */}
-      <Dialog 
-        open={showErrorModal} 
-        onClose={() => setShowErrorModal(false)} 
-        maxWidth="xs" 
+      <Dialog
+        open={showErrorModal}
+        onClose={() => setShowErrorModal(false)}
+        maxWidth="xs"
         fullWidth
       >
         <DialogTitle>
@@ -1022,32 +1022,32 @@ const DistrictOfficeManagementTab = () => {
 
   // Fetch districts for dropdown
   const fetchDistricts = useCallback(async () => {
-  try {
-    const mappedDistricts = await SettingService.fetchDistricts();
-    console.log("Fetched districts for dropdown:", mappedDistricts);
-    setDistricts(mappedDistricts);
-  } catch (err) {
-    console.error("Error fetching districts:", err);
-    toast.error(err.message);
-  }
-}, []);
+    try {
+      const mappedDistricts = await SettingService.fetchDistricts();
+      console.log("Fetched districts for dropdown:", mappedDistricts);
+      setDistricts(mappedDistricts);
+    } catch (err) {
+      console.error("Error fetching districts:", err);
+      toast.error(err.message);
+    }
+  }, []);
 
   // Fetch district offices
   const fetchDistrictOffices = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-        const data = await SettingService.fetchDistrictOffices();
-        setDistrictOffices(data);
-        setFilteredOffices(data);
+      const data = await SettingService.fetchDistrictOffices();
+      setDistrictOffices(data);
+      setFilteredOffices(data);
     } catch (err) {
-        console.error("Fetch error:", err);
-        setError(err.message);
-        toast.error(err.message);
+      console.error("Fetch error:", err);
+      setError(err.message);
+      toast.error(err.message);
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
-    }, []);
+  }, []);
 
   const getDistrictDisplay = (distId) => {
     const district = districts.find(d => d.dist_id === distId);
@@ -1140,94 +1140,94 @@ const DistrictOfficeManagementTab = () => {
 
   const handleSaveEdit = async () => {
     if (!validateEdit(editedData)) {
-        toast.error("Please fix validation errors");
-        return;
+      toast.error("Please fix validation errors");
+      return;
     }
 
     setIsSaving(true);
     try {
-        const result = await SettingService.saveDistrictOffice(editedData);
-        setSuccessMessage("District office updated successfully!");
-        setShowSuccessModal(true);
-        toast.success("District office updated successfully!");
-        await fetchDistrictOffices();
-        setEditModalOpen(false);
+      const result = await SettingService.saveDistrictOffice(editedData);
+      setSuccessMessage("District office updated successfully!");
+      setShowSuccessModal(true);
+      toast.success("District office updated successfully!");
+      await fetchDistrictOffices();
+      setEditModalOpen(false);
     } catch (err) {
-        console.error("Save error:", err);
-        let errorMsg = err.message;
-        
-        if (err.message.includes("403")) {
+      console.error("Save error:", err);
+      let errorMsg = err.message;
+
+      if (err.message.includes("403")) {
         errorMsg = "You don't have permission to edit district offices. Please contact administrator.";
-        } else if (err.message.includes("401")) {
+      } else if (err.message.includes("401")) {
         errorMsg = "Your session has expired. Please login again.";
-        }
-        
-        setErrorMessage(errorMsg);
-        setShowErrorModal(true);
-        toast.error(errorMsg);
+      }
+
+      setErrorMessage(errorMsg);
+      setShowErrorModal(true);
+      toast.error(errorMsg);
     } finally {
-        setIsSaving(false);
+      setIsSaving(false);
     }
-    };
+  };
 
   const handleSaveNewOffice = async () => {
     if (!validateAdd(newOfficeData)) {
-        toast.error("Please fix validation errors");
-        return;
+      toast.error("Please fix validation errors");
+      return;
     }
 
     setIsSaving(true);
     try {
-        const result = await SettingService.saveDistrictOffice(newOfficeData);
-        setSuccessMessage("District office added successfully!");
-        setShowSuccessModal(true);
-        toast.success("District office added successfully!");
-        await fetchDistrictOffices();
-        setAddModalOpen(false);
+      const result = await SettingService.saveDistrictOffice(newOfficeData);
+      setSuccessMessage("District office added successfully!");
+      setShowSuccessModal(true);
+      toast.success("District office added successfully!");
+      await fetchDistrictOffices();
+      setAddModalOpen(false);
     } catch (err) {
-        console.error("Save error:", err);
-        let errorMsg = err.message;
-        
-        if (err.message.includes("403")) {
+      console.error("Save error:", err);
+      let errorMsg = err.message;
+
+      if (err.message.includes("403")) {
         errorMsg = "You don't have permission to add district offices. Please contact administrator.";
-        } else if (err.message.includes("401")) {
+      } else if (err.message.includes("401")) {
         errorMsg = "Your session has expired. Please login again.";
-        } else if (err.message.includes("duplicate") || err.message.includes("already exists")) {
+      } else if (err.message.includes("duplicate") || err.message.includes("already exists")) {
         errorMsg = "A district office with this name already exists.";
-        }
-        
-        setErrorMessage(errorMsg);
-        setShowErrorModal(true);
-        toast.error(errorMsg);
+      }
+
+      setErrorMessage(errorMsg);
+      setShowErrorModal(true);
+      toast.error(errorMsg);
     } finally {
-        setIsSaving(false);
+      setIsSaving(false);
     }
-    };
+  };
 
   const handleToggleActive = async (office) => {
     setIsSaving(true);
     try {
-        await SettingService.toggleDistrictOfficeActive(office);
-        const action = !office.active ? "activated" : "deactivated";
-        setSuccessMessage(`District office "${office.nameEn}" ${action} successfully!`);
-        setShowSuccessModal(true);
-        toast.success(`District office ${action}!`);
-        await fetchDistrictOffices();
+      await SettingService.toggleDistrictOfficeActive(office);
+      const action = !office.active ? "activated" : "deactivated";
+      setSuccessMessage(`District office "${office.nameEn}" ${action} successfully!`);
+      setShowSuccessModal(true);
+      toast.success(`District office ${action}!`);
+      await fetchDistrictOffices();
     } catch (err) {
-        console.error("Toggle error:", err);
-        let errorMsg = err.message;
-        
-        if (err.message.includes("403")) {
+      console.error("Toggle error:", err);
+      let errorMsg = err.message;
+
+      if (err.message.includes("403")) {
         errorMsg = "You don't have permission to change district office status. Please contact administrator.";
-        }
-        
-        setErrorMessage(errorMsg);
-        setShowErrorModal(true);
-        toast.error(errorMsg);
+      }
+
+      setErrorMessage(errorMsg);
+      setShowErrorModal(true);
+      toast.error(errorMsg);
     } finally {
-        setIsSaving(false);
+      setIsSaving(false);
     }
-    };
+  };
 
   const getStatusChip = (isActive) => {
     return isActive ? (
@@ -1248,8 +1248,8 @@ const DistrictOfficeManagementTab = () => {
 
   if (error) {
     return (
-      <Alert 
-        severity="error" 
+      <Alert
+        severity="error"
         sx={{ m: 3 }}
         action={
           <Button color="inherit" size="small" onClick={fetchDistrictOffices}>
@@ -1278,9 +1278,9 @@ const DistrictOfficeManagementTab = () => {
         <Button variant="outlined" startIcon={<Refresh />} onClick={fetchDistrictOffices}>
           Refresh
         </Button>
-        <Button 
-          variant="contained" 
-          startIcon={<AddIcon />} 
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
           onClick={handleAddClick}
           sx={{ ml: 'auto' }}
         >
@@ -1335,10 +1335,10 @@ const DistrictOfficeManagementTab = () => {
       </Box>
 
       {/* Add New District Office Modal */}
-      <Dialog 
-        open={addModalOpen} 
-        onClose={() => setAddModalOpen(false)} 
-        maxWidth="md" 
+      <Dialog
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        maxWidth="md"
         fullWidth
         PaperProps={{
           sx: {
@@ -1356,7 +1356,7 @@ const DistrictOfficeManagementTab = () => {
             Fill in the district office details below
           </Typography>
         </DialogTitle>
-        
+
         <DialogContent sx={{ pt: 3, pb: 2 }}>
           <Grid container spacing={2.5} sx={{ mt: 1 }}>
             <Grid item xs={12}>
@@ -1373,7 +1373,7 @@ const DistrictOfficeManagementTab = () => {
                 placeholder="e.g., District Office Ernakulam"
               />
             </Grid>
-            
+
             <Grid item xs={12}>
               <FormControl fullWidth required error={!!addErrors.distId}>
                 <InputLabel>Select District</InputLabel>
@@ -1395,71 +1395,71 @@ const DistrictOfficeManagementTab = () => {
                 )}
               </FormControl>
             </Grid>
-            
+
             <Grid item xs={12}>
               <Paper variant="outlined" sx={{ p: 2, display: 'flex', alignItems: 'center' }}>
                 <FormControlLabel
-                    control={
-                        <Switch
-                        checked={newOfficeData.active}
-                        onChange={(e) => handleAddChange('active', e.target.checked)}
-                        sx={{
-                            '& .MuiSwitch-switchBase.Mui-checked': {
-                            color: '#05307a',
-                            },
-                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                            backgroundColor: '#05307a',
-                            },
-                        }}
-                        />
-                    }
-                    label={newOfficeData.active ? "Active" : "Inactive"}
-                    sx={{ ml: 0 }}
+                  control={
+                    <Switch
+                      checked={newOfficeData.active}
+                      onChange={(e) => handleAddChange('active', e.target.checked)}
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: '#05307a',
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: '#05307a',
+                        },
+                      }}
                     />
+                  }
+                  label={newOfficeData.active ? "Active" : "Inactive"}
+                  sx={{ ml: 0 }}
+                />
               </Paper>
             </Grid>
           </Grid>
         </DialogContent>
-        
+
         <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
-          <Button 
-            onClick={() => setAddModalOpen(false)} 
-            variant="outlined" 
+          <Button
+            onClick={() => setAddModalOpen(false)}
+            variant="outlined"
             color="secondary"
             disabled={isSaving}
             size="large"
           >
             Cancel
           </Button>
-          <Button 
-                onClick={handleSaveNewOffice} 
-                variant="contained" 
-                disabled={isSaving}
-                startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
-                size="large"
-                sx={{
-                    backgroundColor: '#05307a',
-                    '&:hover': {
-                    backgroundColor: '#042560',
-                    },
-                    '&:active': {
-                    backgroundColor: '#031840',
-                    },
-                    '&:disabled': {
-                    backgroundColor: '#8ba0c2',
-                    }
-                }}
-                >
-                {isSaving ? "Adding..." : "Add District Office"}
-                </Button>
+          <Button
+            onClick={handleSaveNewOffice}
+            variant="contained"
+            disabled={isSaving}
+            startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
+            size="large"
+            sx={{
+              backgroundColor: '#05307a',
+              '&:hover': {
+                backgroundColor: '#042560',
+              },
+              '&:active': {
+                backgroundColor: '#031840',
+              },
+              '&:disabled': {
+                backgroundColor: '#8ba0c2',
+              }
+            }}
+          >
+            {isSaving ? "Adding..." : "Add District Office"}
+          </Button>
         </DialogActions>
       </Dialog>
 
       {/* Edit Modal */}
-      <Dialog 
-        open={editModalOpen} 
-        onClose={() => setEditModalOpen(false)} 
-        maxWidth="md" 
+      <Dialog
+        open={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        maxWidth="md"
         fullWidth
         PaperProps={{
           sx: {
@@ -1474,7 +1474,7 @@ const DistrictOfficeManagementTab = () => {
             Edit District Office
           </Typography>
         </DialogTitle>
-        
+
         <DialogContent sx={{ pt: 3, pb: 2 }}>
           <Grid container spacing={2.5} sx={{ mt: 1 }}>
             <Grid item xs={12}>
@@ -1512,23 +1512,23 @@ const DistrictOfficeManagementTab = () => {
                 variant="outlined"
               />
             </Grid>
-            
+
             <Grid item xs={12}>
               <Paper variant="outlined" sx={{ p: 2, display: 'flex', alignItems: 'center' }}>
                 <FormControlLabel
                   control={
                     <Switch
-                        checked={editedData.active || false}
-                        onChange={(e) => handleEditChange('active', e.target.checked)}
-                        sx={{
-                            '& .MuiSwitch-switchBase.Mui-checked': {
-                            color: '#05307a',
-                            },
-                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                            backgroundColor: '#05307a',
-                            },
-                        }}
-                        />
+                      checked={editedData.active || false}
+                      onChange={(e) => handleEditChange('active', e.target.checked)}
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: '#05307a',
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: '#05307a',
+                        },
+                      }}
+                    />
                   }
                   label={editedData.active ? "Active" : "Inactive"}
                   sx={{ ml: 0 }}
@@ -1537,40 +1537,40 @@ const DistrictOfficeManagementTab = () => {
             </Grid>
           </Grid>
         </DialogContent>
-        
+
         <DialogActions sx={{ p: 3, pt: 2, gap: 2 }}>
-          <Button 
-            onClick={() => setEditModalOpen(false)} 
-            variant="outlined" 
+          <Button
+            onClick={() => setEditModalOpen(false)}
+            variant="outlined"
             color="secondary"
             disabled={isSaving}
             size="large"
           >
             Cancel
           </Button>
-          <Button 
-                onClick={handleSaveEdit} 
-                variant="contained"
-                disabled={isSaving}
-                startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
-                size="large"
-                sx={{
-                    backgroundColor: '#05307a',
-                    '&:hover': {
-                    backgroundColor: '#04265f', // slightly darker for hover
-                    },
-                }}
-                >
-                {isSaving ? "Saving..." : "Save Changes"}
-                </Button>
+          <Button
+            onClick={handleSaveEdit}
+            variant="contained"
+            disabled={isSaving}
+            startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
+            size="large"
+            sx={{
+              backgroundColor: '#05307a',
+              '&:hover': {
+                backgroundColor: '#04265f', // slightly darker for hover
+              },
+            }}
+          >
+            {isSaving ? "Saving..." : "Save Changes"}
+          </Button>
         </DialogActions>
       </Dialog>
 
       {/* Success Modal */}
-      <Dialog 
-        open={showSuccessModal} 
-        onClose={() => setShowSuccessModal(false)} 
-        maxWidth="xs" 
+      <Dialog
+        open={showSuccessModal}
+        onClose={() => setShowSuccessModal(false)}
+        maxWidth="xs"
         fullWidth
       >
         <DialogTitle>
@@ -1592,10 +1592,10 @@ const DistrictOfficeManagementTab = () => {
       </Dialog>
 
       {/* Error Modal */}
-      <Dialog 
-        open={showErrorModal} 
-        onClose={() => setShowErrorModal(false)} 
-        maxWidth="xs" 
+      <Dialog
+        open={showErrorModal}
+        onClose={() => setShowErrorModal(false)}
+        maxWidth="xs"
         fullWidth
       >
         <DialogTitle>

@@ -3,6 +3,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 
 import axios from "axios";
 import mainapi from "api/mainapi";
+import AuthService from "pages/authentication/services/authservice";
 
 
 const UserAccessContext = createContext(null);
@@ -30,7 +31,7 @@ export const UserAccessProvider = ({ children }) => {
       const res = await axios.get(`${BASE_URL}/user-access/user-state/user-permissions`, {
         withCredentials: true, // if using cookies
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`, // if using JWT
+          Authorization: `Bearer ${AuthService.gettoken()}`, // if using JWT
         },
       });
       setUserAccess(res.data);
@@ -60,12 +61,12 @@ export const UserAccessProvider = ({ children }) => {
       if (roleId) {
         const role = scheme.roles.find(r => r.roleId === roleId);
         if (!role) return false;
-        
+
         return role.permissions.some(p => p.id === permissionId && p.isActive);
       }
 
       // Check all roles in the scheme
-      return scheme.roles.some(role => 
+      return scheme.roles.some(role =>
         role.permissions.some(p => p.id === permissionId && p.isActive)
       );
     }
@@ -91,12 +92,12 @@ export const UserAccessProvider = ({ children }) => {
       if (roleId) {
         const role = scheme.roles.find(r => r.roleId === roleId);
         if (!role) return false;
-        
+
         return role.permissions.some(p => p.permissionName === permissionName && p.isActive);
       }
 
       // Check all roles in the scheme
-      return scheme.roles.some(role => 
+      return scheme.roles.some(role =>
         role.permissions.some(p => p.permissionName === permissionName && p.isActive)
       );
     }
@@ -136,7 +137,7 @@ export const UserAccessProvider = ({ children }) => {
       if (roleId) {
         const role = scheme.roles.find(r => r.roleId === roleId);
         if (!role) return [];
-        
+
         allPermissions = role.permissions.filter(p => p.isActive);
       } else {
         scheme.roles.forEach(role => {
@@ -165,7 +166,7 @@ export const UserAccessProvider = ({ children }) => {
   // Helper function to get user roles for a specific scheme
   const getRoles = useCallback((schemeId) => {
     if (!userAccessData || !userAccessData.schemes) return [];
-    
+
     const scheme = userAccessData.schemes.find(s => s.schemeId === schemeId);
     return scheme ? scheme.roles : [];
   }, [userAccessData]);
@@ -223,30 +224,30 @@ export const withPermission = (permissionId, schemeId = null, roleId = null) => 
   return (WrappedComponent) => {
     return (props) => {
       const { hasPermission } = useUserAccess();
-      
+
       if (!hasPermission(permissionId, schemeId, roleId)) {
         return null; // or return a "No Permission" component
       }
-      
+
       return <WrappedComponent {...props} />;
     };
   };
 };
 
 // Component for conditional rendering based on permissions
-export const PermissionGate = ({ 
-  permissionId, 
+export const PermissionGate = ({
+  permissionId,
   permissionName,
-  schemeId = null, 
-  roleId = null, 
-  children, 
-  fallback = null 
+  schemeId = null,
+  roleId = null,
+  children,
+  fallback = null
 }) => {
   const { hasPermission, hasPermissionByName } = useUserAccess();
-  
-  const hasRequiredPermission = permissionId 
+
+  const hasRequiredPermission = permissionId
     ? hasPermission(permissionId, schemeId, roleId)
     : hasPermissionByName(permissionName, schemeId, roleId);
-  
+
   return hasRequiredPermission ? children : fallback;
 };

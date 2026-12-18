@@ -9,7 +9,7 @@ class ApprovedUserService {
 
   static async fetchPagedApprovedUsers(params) {
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       const response = await axios.get(
         `${ApprovedUserService.USER_URL}/user-access/user-state/approved-users`,
         {
@@ -369,7 +369,7 @@ class ApprovedUserService {
 
   static async fetchTourApprovedUsers(params) {
     try {
-      const token = localStorage.getItem("token");
+      const token = AuthService.gettoken();
       console.log("param  ", params)
       const response = await axios.get(
         `${ApprovedUserService.USER_URL}/user-access/user-state/tour/approved-users`,

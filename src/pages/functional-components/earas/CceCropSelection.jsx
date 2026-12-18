@@ -78,7 +78,7 @@ const CceCropSelection = () => {
   }, []);
 
   const fetchCrops = async () => {
-    const token = localStorage.getItem("token");
+    const token = AuthService.gettoken();
 
     try {
       // Fetch all available crops
@@ -178,7 +178,7 @@ const CceCropSelection = () => {
   };
 
   const handleSaveOrUpdate = async () => {
-    const token = localStorage.getItem("token");
+    const token = AuthService.gettoken();
     const payload = buildPayload();
 
     if (payload.length === 0) {
